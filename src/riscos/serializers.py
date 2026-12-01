@@ -60,8 +60,29 @@ class ObjetivoPDISerializer(serializers.ModelSerializer):
         fields = ['id', 'codigo', 'descricao', 'desafio', 'desafio_detalhes']
 
 class RiscoSerializer(serializers.ModelSerializer):
+    setor = serializers.PrimaryKeyRelatedField(
+        queryset=Setor.objects.all(),
+        error_messages={
+            'required': 'Selecione uma unidade ou departamento.',
+            'null': 'Selecione uma unidade ou departamento.',
+            'does_not_exist': 'Selecione uma unidade ou departamento válida.',
+        },
+    )
+    objetivo = serializers.PrimaryKeyRelatedField(
+        queryset=ObjetivoPDI.objects.all(),
+        error_messages={
+            'required': 'Selecione um desafio estratégico e um objetivo estratégico.',
+            'null': 'Selecione um desafio estratégico e um objetivo estratégico.',
+            'does_not_exist': 'Selecione um desafio estratégico e um objetivo estratégico válidos.',
+        },
+    )
     macroprocesso = serializers.PrimaryKeyRelatedField(
         queryset=Macroprocesso.objects.all(),
+        error_messages={
+            'required': 'Selecione um processo ou um macroprocesso.',
+            'null': 'Selecione um processo ou um macroprocesso.',
+            'does_not_exist': 'Selecione um processo ou macroprocesso válido.',
+        },
         required=False,
     )
     processo = serializers.PrimaryKeyRelatedField(
@@ -69,6 +90,62 @@ class RiscoSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True,
     )
+    categoria = serializers.ChoiceField(
+        choices=['Operacional', 'Estratégico', 'Integridade', 'Imagem', 'Financeiro'],
+        error_messages={
+            'required': 'Selecione uma categoria do risco.',
+            'null': 'Selecione uma categoria do risco.',
+            'invalid_choice': 'Selecione uma categoria do risco válida.',
+        },
+    )
+    evento = serializers.CharField(error_messages={
+        'required': 'Descreva o evento de risco.',
+        'blank': 'Descreva o evento de risco.',
+        'null': 'Descreva o evento de risco.',
+    })
+    causa = serializers.CharField(error_messages={
+        'required': 'Descreva a causa do risco.',
+        'blank': 'Descreva a causa do risco.',
+        'null': 'Descreva a causa do risco.',
+    })
+    consequencia = serializers.CharField(error_messages={
+        'required': 'Descreva a consequência do risco.',
+        'blank': 'Descreva a consequência do risco.',
+        'null': 'Descreva a consequência do risco.',
+    })
+    controles_atuais = serializers.CharField(error_messages={
+        'required': 'Descreva os controles atuais.',
+        'blank': 'Descreva os controles atuais.',
+        'null': 'Descreva os controles atuais.',
+    })
+    eficacia_controle = serializers.ChoiceField(
+        choices=['Inexistente', 'Fraco', 'Satisfatório', 'Forte'],
+        error_messages={
+            'required': 'Selecione a eficácia dos controles internos.',
+            'null': 'Selecione a eficácia dos controles internos.',
+            'invalid_choice': 'Selecione uma eficácia dos controles interna válida.',
+        },
+    )
+    probabilidade = serializers.IntegerField(error_messages={
+        'required': 'Informe a probabilidade do risco.',
+        'null': 'Informe a probabilidade do risco.',
+        'invalid': 'Informe a probabilidade do risco com um número válido.',
+    })
+    impacto = serializers.IntegerField(error_messages={
+        'required': 'Informe o impacto do risco.',
+        'null': 'Informe o impacto do risco.',
+        'invalid': 'Informe o impacto do risco com um número válido.',
+    })
+    prob_residual = serializers.IntegerField(error_messages={
+        'required': 'Informe a probabilidade residual.',
+        'null': 'Informe a probabilidade residual.',
+        'invalid': 'Informe a probabilidade residual com um número válido.',
+    })
+    imp_residual = serializers.IntegerField(error_messages={
+        'required': 'Informe o impacto residual.',
+        'null': 'Informe o impacto residual.',
+        'invalid': 'Informe o impacto residual com um número válido.',
+    })
     processo_detalhes = ProcessoDetalhesSerializer(source='processo', read_only=True)
     nivel_risco = serializers.IntegerField(read_only=True)
     nivel_residual = serializers.IntegerField(read_only=True)
@@ -134,7 +211,51 @@ class RiscoSerializer(serializers.ModelSerializer):
         return data
 
 class PlanoAcaoSerializer(serializers.ModelSerializer):
-    risco = serializers.SlugRelatedField(slug_field='uuid', queryset=Risco.objects.all())
+    risco = serializers.SlugRelatedField(
+        slug_field='uuid',
+        queryset=Risco.objects.all(),
+        error_messages={
+            'required': 'Selecione o risco ao qual o plano de ação pertence.',
+            'null': 'Selecione o risco ao qual o plano de ação pertence.',
+            'does_not_exist': 'Selecione um risco válido.',
+        },
+    )
+    tipo_resposta = serializers.ChoiceField(
+        choices=['Mitigar', 'Evitar', 'Transferir', 'Aceitar'],
+        error_messages={
+            'required': 'Selecione o tipo de resposta.',
+            'null': 'Selecione o tipo de resposta.',
+            'invalid_choice': 'Selecione um tipo de resposta válido.',
+        },
+    )
+    descricao_acao = serializers.CharField(error_messages={
+        'required': 'Descreva a ação de tratamento.',
+        'blank': 'Descreva a ação de tratamento.',
+        'null': 'Descreva a ação de tratamento.',
+    })
+    responsavel = serializers.CharField(error_messages={
+        'required': 'Informe o responsável pela ação.',
+        'blank': 'Informe o responsável pela ação.',
+        'null': 'Informe o responsável pela ação.',
+    })
+    data_inicio = serializers.DateField(error_messages={
+        'required': 'Informe a data de início.',
+        'null': 'Informe a data de início.',
+        'invalid': 'Informe uma data de início válida.',
+    })
+    data_fim = serializers.DateField(error_messages={
+        'required': 'Informe a data prevista de término.',
+        'null': 'Informe a data prevista de término.',
+        'invalid': 'Informe uma data prevista de término válida.',
+    })
+    status = serializers.ChoiceField(
+        choices=['Não iniciada', 'Em andamento', 'Concluída', 'Atrasada'],
+        error_messages={
+            'required': 'Selecione o status da ação.',
+            'null': 'Selecione o status da ação.',
+            'invalid_choice': 'Selecione um status da ação válido.',
+        },
+    )
 
     class Meta:
         model = PlanoAcao

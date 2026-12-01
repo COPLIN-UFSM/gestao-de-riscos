@@ -6,6 +6,51 @@ from src.riscos.serializers import MonitoramentoSerializer, PlanoAcaoSerializer,
 
 @pytest.mark.django_db
 class TestRiscoSerializer:
+    def test_mensagens_personalizadas_para_campos_obrigatorios(self):
+        serializer = RiscoSerializer(data={})
+
+        assert serializer.is_valid() is False
+        mensagens_esperadas = {
+            "setor": "Selecione uma unidade ou departamento.",
+            "objetivo": "Selecione um desafio estratégico e um objetivo estratégico.",
+            "categoria": "Selecione uma categoria do risco.",
+            "evento": "Descreva o evento de risco.",
+            "causa": "Descreva a causa do risco.",
+            "consequencia": "Descreva a consequência do risco.",
+            "controles_atuais": "Descreva os controles atuais.",
+            "eficacia_controle": "Selecione a eficácia dos controles internos.",
+            "probabilidade": "Informe a probabilidade do risco.",
+            "impacto": "Informe o impacto do risco.",
+            "prob_residual": "Informe a probabilidade residual.",
+            "imp_residual": "Informe o impacto residual.",
+        }
+        for campo, mensagem in mensagens_esperadas.items():
+            assert mensagem in serializer.errors[campo]
+
+    def test_desafio_estrategico_obrigatorio(self, setor_oficial, macroprocesso_padrao):
+        serializer = RiscoSerializer(
+            data={
+                "setor": setor_oficial.id,
+                "objetivo": None,
+                "macroprocesso": macroprocesso_padrao.id,
+                "categoria": "Operacional",
+                "evento": "Evento",
+                "causa": "Causa",
+                "consequencia": "Consequencia",
+                "controles_atuais": "Controle",
+                "eficacia_controle": "Fraco",
+                "probabilidade": 1,
+                "impacto": 1,
+                "prob_residual": 1,
+                "imp_residual": 1,
+            }
+        )
+
+        assert serializer.is_valid() is False
+        assert serializer.errors["objetivo"] == [
+            "Selecione um desafio estratégico e um objetivo estratégico."
+        ]
+
     def test_serializa_detalhes_relacionados_do_risco(self, risco_basico):
         # este teste garante que os dados detalhados sao expostos no serializer
         serializer = RiscoSerializer(instance=risco_basico)
@@ -155,6 +200,22 @@ class TestRiscoSerializer:
 
 @pytest.mark.django_db
 class TestPlanoAcaoSerializerUUID:
+    def test_mensagens_personalizadas_para_campos_obrigatorios(self):
+        serializer = PlanoAcaoSerializer(data={})
+
+        assert serializer.is_valid() is False
+        mensagens_esperadas = {
+            "risco": "Selecione o risco ao qual o plano de ação pertence.",
+            "tipo_resposta": "Selecione o tipo de resposta.",
+            "descricao_acao": "Descreva a ação de tratamento.",
+            "responsavel": "Informe o responsável pela ação.",
+            "data_inicio": "Informe a data de início.",
+            "data_fim": "Informe a data prevista de término.",
+            "status": "Selecione o status da ação.",
+        }
+        for campo, mensagem in mensagens_esperadas.items():
+            assert mensagem in serializer.errors[campo]
+
     def test_aceita_uuid_no_campo_risco(self, risco_basico):
         # o serializer deve aceitar uuid como identificador do risco vinculado
         serializer = PlanoAcaoSerializer(

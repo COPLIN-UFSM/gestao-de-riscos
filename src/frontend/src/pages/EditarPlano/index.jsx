@@ -226,7 +226,67 @@ const EditarPlano = () => {
     if (etapa > 1) setEtapa(etapa - 1);
   };
 
+  const validateIdentificacao = () => {
+    if (!riscoData.setor) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione uma unidade ou departamento.' });
+      return false;
+    }
+    if (!desafioSelecionado) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione um desafio estratégico.' });
+      return false;
+    }
+    if (!riscoData.objetivo) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione um objetivo estratégico.' });
+      return false;
+    }
+    if (!riscoData.processo && !riscoData.macroprocesso) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione um processo ou um macroprocesso.' });
+      return false;
+    }
+    if (!String(riscoData.categoria).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione uma categoria do risco.' });
+      return false;
+    }
+    if (!String(riscoData.evento).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva o evento de risco.' });
+      return false;
+    }
+    if (!String(riscoData.causa).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva a causa do risco.' });
+      return false;
+    }
+    if (!String(riscoData.consequencia).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva a consequência do risco.' });
+      return false;
+    }
+    return true;
+  };
+
+  const validateAvaliacao = () => {
+    if (!String(riscoData.controles_atuais).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva os controles atuais.' });
+      return false;
+    }
+    if (!riscoData.eficacia_controle) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione a eficácia dos controles internos.' });
+      return false;
+    }
+    return true;
+  };
+
+  const handleStepNavigation = (targetStep) => {
+    if (targetStep <= etapa) {
+      setEtapa(targetStep);
+      return;
+    }
+    if (targetStep >= 2 && !validateIdentificacao()) return;
+    if (targetStep === 3 && !validateAvaliacao()) return;
+    setEtapa(targetStep);
+  };
+
   const handleSubmitRisco = async () => {
+    if (etapa === 1 && !validateIdentificacao()) return;
+    if (etapa === 2 && !validateAvaliacao()) return;
     setSaving(true);
     setError('');
     try {
@@ -237,9 +297,11 @@ const EditarPlano = () => {
       showFeedback({
         type: 'success',
         title: 'Etapa atualizada',
-        message: 'A identificação e a avaliação do plano foram atualizadas com sucesso.',
+        message: etapa === 1
+          ? 'A identificação foi atualizada com sucesso.'
+          : 'A avaliação foi atualizada com sucesso.',
       });
-      setEtapa(3);
+      setEtapa(etapa === 1 ? 2 : 3);
     } catch (err) {
       showFeedback({
         type: 'error',
@@ -318,17 +380,17 @@ const EditarPlano = () => {
         </header>
 
         <section className="stepper-container">
-          <div className={`step-item ${etapa >= 1 ? 'active' : ''} ${etapa > 1 ? 'completed' : ''}`} onClick={() => setEtapa(1)} style={{cursor: 'pointer'}}>
+          <div className={`step-item ${etapa >= 1 ? 'active' : ''} ${etapa > 1 ? 'completed' : ''}`} onClick={() => handleStepNavigation(1)} style={{cursor: 'pointer'}}>
             <div className="step-number">1</div>
             <span className="step-label">Identificação e Análise</span>
           </div>
           <div className="step-divider"></div>
-          <div className={`step-item ${etapa >= 2 ? 'active' : ''} ${etapa > 2 ? 'completed' : ''}`} onClick={() => setEtapa(2)} style={{cursor: 'pointer'}}>
+          <div className={`step-item ${etapa >= 2 ? 'active' : ''} ${etapa > 2 ? 'completed' : ''}`} onClick={() => handleStepNavigation(2)} style={{cursor: 'pointer'}}>
             <div className="step-number">2</div>
             <span className="step-label">Avaliação</span>
           </div>
           <div className="step-divider"></div>
-          <div className={`step-item ${etapa >= 3 ? 'active' : ''}`} onClick={() => setEtapa(3)} style={{cursor: 'pointer'}}>
+          <div className={`step-item ${etapa >= 3 ? 'active' : ''}`} onClick={() => handleStepNavigation(3)} style={{cursor: 'pointer'}}>
             <div className="step-number">3</div>
             <span className="step-label">Tratamento</span>
           </div>

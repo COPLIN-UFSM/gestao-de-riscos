@@ -211,8 +211,56 @@ const NovoPlano = () => {
     }));
   }, [riscoData.probabilidade, riscoData.impacto, riscoData.eficacia_controle]);
 
+  const validateIdentificacao = () => {
+    if (!riscoData.setor) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione uma unidade ou departamento.' });
+      return false;
+    }
+    if (!desafioSelecionado) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione um desafio estratégico.' });
+      return false;
+    }
+    if (!riscoData.objetivo) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione um objetivo estratégico.' });
+      return false;
+    }
+    if (!riscoData.processo && !riscoData.macroprocesso) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione um processo ou um macroprocesso.' });
+      return false;
+    }
+    if (!String(riscoData.evento).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva o evento de risco.' });
+      return false;
+    }
+    if (!String(riscoData.categoria).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione uma categoria do risco.' });
+      return false;
+    }
+    if (!String(riscoData.causa).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva a causa do risco.' });
+      return false;
+    }
+    if (!String(riscoData.consequencia).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva a consequência do risco.' });
+      return false;
+    }
+    return true;
+  };
+
+  const validateAvaliacao = () => {
+    if (!String(riscoData.controles_atuais).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva os controles atuais.' });
+      return false;
+    }
+    if (!riscoData.eficacia_controle) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione a eficácia dos controles internos.' });
+      return false;
+    }
+    return true;
+  };
+
   const handleNext = () => {
-    if (etapa < 3) setEtapa(etapa + 1);
+    if (etapa < 3 && validateIdentificacao()) setEtapa(etapa + 1);
   };
 
   const handleBack = () => {
@@ -220,6 +268,7 @@ const NovoPlano = () => {
   };
 
   const handleSubmitRisco = async () => {
+    if (!validateAvaliacao()) return;
     setLoading(true);
     try {
       const response = await api.post('/riscos/planos/', {
@@ -417,6 +466,7 @@ const NovoPlano = () => {
                 <div className="step-title-row">
                   <div className="step-number-small">2</div>
                   <h3>Avaliação</h3>
+                  <p className="form-legend"><span className="required">*</span>Campos obrigatórios</p>
                 </div>
               </div>
 
@@ -424,7 +474,7 @@ const NovoPlano = () => {
                 <div className="sliders-column">
                   <div className="form-group">
                     <div className="label-row">
-                      <label>Probabilidade (1-5)</label>
+                      <label>Probabilidade (1-5)<span className="required">*</span></label>
                       <span className="value-display">{riscoData.probabilidade}</span>
                     </div>
                     <input 
@@ -442,7 +492,7 @@ const NovoPlano = () => {
 
                   <div className="form-group">
                     <div className="label-row">
-                      <label>Impacto (1-5)</label>
+                      <label>Impacto (1-5)<span className="required">*</span></label>
                       <span className="value-display">{riscoData.impacto}</span>
                     </div>
                     <input 
