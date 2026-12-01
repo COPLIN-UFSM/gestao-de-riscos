@@ -261,7 +261,7 @@ const MapaRisco = () => {
 
             <div className="map-wrapper">
               <div className="map-header">
-                <h2 className="map-title">Matriz de Probabilidade x Impacto</h2>
+                <h2 className="map-title">Matriz de Impacto x Probabilidade</h2>
                 <div className="map-active-indicator">
                   <span className="map-active-dot"></span>
                   <span>{analytics.total_riscos} riscos ativos</span>
@@ -270,13 +270,13 @@ const MapaRisco = () => {
 
               <div className="map-container">
                 <div className="axis-y">
-                  <div className="axis-label-vertical">PROBABILIDADE</div>
+                  <div className="axis-label-vertical">IMPACTO</div>
                   <div className="axis-values-y">
-                    <span>5 - Muito Alta</span>
-                    <span>4 - Alta</span>
-                    <span>3 - Média</span>
-                    <span>2 - Baixa</span>
-                    <span>1 - Muito Baixa</span>
+                    <span>5 - Catastrófico</span>
+                    <span>4 - Grande</span>
+                    <span>3 - Moderado</span>
+                    <span>2 - Pequeno</span>
+                    <span>1 - Insignificante</span>
                   </div>
                 </div>
 
@@ -296,13 +296,13 @@ const MapaRisco = () => {
 
                 <div className="axis-x">
                   <div className="axis-values-x">
-                    <span>1 - Insignificante</span>
-                    <span>2 - Pequeno</span>
-                    <span>3 - Moderado</span>
-                    <span>4 - Grande</span>
-                    <span>5 - Catastrófico</span>
+                    <span>1 - Muito Baixa</span>
+                    <span>2 - Baixa</span>
+                    <span>3 - Média</span>
+                    <span>4 - Alta</span>
+                    <span>5 - Muito Alta</span>
                   </div>
-                  <div className="axis-label-horizontal">IMPACTO</div>
+                  <div className="axis-label-horizontal">PROBABILIDADE</div>
                 </div>
               </div>
 
