@@ -41,7 +41,6 @@ const PlanosRisco = () => {
   const { user } = useAuth();
   const safeUser = user || {};
   const userSetoresIds = safeUser.setores?.map(s => s.id) || [];
-  const primeiroSetor = safeUser.setores?.[0]?.id || '';
 
   const [search, setSearch] = useState('');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
