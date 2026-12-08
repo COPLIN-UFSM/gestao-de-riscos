@@ -222,7 +222,7 @@ const PlanosRisco = () => {
 
           <div className="header-actions">
             <button
-              className="export-button"
+              className="btn-export-file pdf"
               title="Relatório gerencial em PDF"
               onClick={exportarRelatorio}
               disabled={exportingRelatorio}
@@ -234,7 +234,7 @@ const PlanosRisco = () => {
               {exportingRelatorio ? 'Gerando...' : 'Relatório'}
             </button>
             <button
-              className="export-button excel"
+              className="btn-export-file excel"
               title="Exportar planos filtrados para Excel"
               onClick={exportarExcel}
               disabled={exportingExcel}

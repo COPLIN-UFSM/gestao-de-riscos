@@ -29,11 +29,11 @@
   cursor: not-allowed;
 }
 
-.export-button.pdf svg {
+.btn-export-file.pdf svg {
   color: #e74c3c;
 }
 
-.export-button.excel svg {
+.btn-export-file.excel svg {
   color: #27ae60;
 }
 
