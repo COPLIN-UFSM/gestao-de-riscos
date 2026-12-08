@@ -83,6 +83,17 @@
   font-weight: 600;
 }
 
+.item-audit {
+  gap: 5px;
+}
+
+.item-audit span,
+.monitor-audit {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .text-box {
   background: #f8fafc;
   border: 1px solid #edf2f7;
@@ -386,6 +397,46 @@
   color: #e53e3e;
 }
 
+.monitor-edit-notice {
+  margin: 0 0 8px;
+  color: #475569;
+  font-size: 13px;
+}
+
+.monitoramento-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-cancel-monitoramento,
+.btn-edit-monitoramento {
+  padding: 7px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: white;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-edit-monitoramento {
+  align-self: flex-start;
+  margin-bottom: 4px;
+  color: var(--primary-blue);
+}
+
+.btn-cancel-monitoramento:hover,
+.btn-edit-monitoramento:hover {
+  border-color: var(--primary-blue);
+}
+
+.btn-edit-monitoramento:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .monitor-field .field-error {
   color: #c53030;
   font-size: 12px;
@@ -434,6 +485,13 @@
   flex-direction: column;
   gap: 10px;
   flex: 1;
+}
+
+.monitor-audit {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 4px;
 }
 
 .monitor-campo strong {

@@ -1,6 +1,8 @@
 import uuid as uuid_lib
 
+from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 # Importa pelo nome técnico "Setor" (nome da tabela DB e das migrations).
 # O alias público é "UnidadeOrganizacional" — veja src/usuarios/models.py.
@@ -194,6 +196,29 @@ class PlanoAcao(SoftDeleteModel):
     ]
 
     risco = models.ForeignKey(Risco, on_delete=models.CASCADE, related_name="planos_acao", db_column="id_risco")
+    criado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="planos_acao_criados",
+        db_column="id_criado_por",
+        null=True,
+        blank=True,
+    )
+    criado_em = models.DateTimeField(
+        default=timezone.now,
+        null=True,
+        blank=True,
+        db_column="criado_em",
+    )
+    atualizado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="planos_acao_atualizados",
+        db_column="id_atualizado_por",
+        null=True,
+        blank=True,
+    )
+    atualizado_em = models.DateTimeField(null=True, blank=True, db_column="atualizado_em")
     tipo_resposta = models.CharField(max_length=50, choices=RESPOSTA_CHOICES, db_column="tipo_resposta")
     descricao_acao = models.TextField(db_column="descricao_acao")
     responsavel = models.CharField(max_length=255, db_column="responsavel")
@@ -212,6 +237,30 @@ class PlanoAcao(SoftDeleteModel):
 
 class HistoricoPlano(models.Model):
     risco = models.ForeignKey(Risco, on_delete=models.CASCADE, related_name="historico", db_column="id_risco")
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="historicos_risco",
+        db_column="id_usuario",
+        null=True,
+        blank=True,
+    )
+    plano_acao = models.ForeignKey(
+        PlanoAcao,
+        on_delete=models.SET_NULL,
+        related_name="historico",
+        db_column="id_plano_acao",
+        null=True,
+        blank=True,
+    )
+    monitoramento = models.ForeignKey(
+        "Monitoramento",
+        on_delete=models.SET_NULL,
+        related_name="historico",
+        db_column="id_monitoramento",
+        null=True,
+        blank=True,
+    )
     usuario_nome = models.CharField(max_length=255, db_column="usuario_nome")
     data_hora = models.DateTimeField(auto_now_add=True, db_column="data_hora")
     descricao = models.CharField(max_length=255, db_column="descricao")
@@ -225,6 +274,29 @@ class HistoricoPlano(models.Model):
 
 class Monitoramento(SoftDeleteModel):
     risco = models.ForeignKey(Risco, on_delete=models.CASCADE, related_name="monitoramentos", db_column="id_risco")
+    criado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="monitoramentos_criados",
+        db_column="id_criado_por",
+        null=True,
+        blank=True,
+    )
+    criado_em = models.DateTimeField(
+        default=timezone.now,
+        null=True,
+        blank=True,
+        db_column="criado_em",
+    )
+    atualizado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="monitoramentos_atualizados",
+        db_column="id_atualizado_por",
+        null=True,
+        blank=True,
+    )
+    atualizado_em = models.DateTimeField(null=True, blank=True, db_column="atualizado_em")
     data_verificacao = models.DateField(auto_now_add=True, db_column="data_verificacao")
     resultados = models.TextField(db_column="resultados")
     acoes_futuras = models.TextField(db_column="acoes_futuras")

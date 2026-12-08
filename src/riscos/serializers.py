@@ -225,6 +225,8 @@ class RiscoSerializer(serializers.ModelSerializer):
         return data
 
 class PlanoAcaoSerializer(serializers.ModelSerializer):
+    criado_por_nome = serializers.CharField(source='criado_por.nome', read_only=True, allow_null=True)
+    atualizado_por_nome = serializers.CharField(source='atualizado_por.nome', read_only=True, allow_null=True)
     risco = serializers.SlugRelatedField(
         slug_field='uuid',
         queryset=Risco.objects.all(),
@@ -274,13 +276,23 @@ class PlanoAcaoSerializer(serializers.ModelSerializer):
     class Meta:
         model = PlanoAcao
         fields = '__all__'
+        read_only_fields = [
+            'criado_por', 'criado_em', 'criado_por_nome',
+            'atualizado_por', 'atualizado_em', 'atualizado_por_nome',
+        ]
 
 class MonitoramentoSerializer(serializers.ModelSerializer):
+    criado_por_nome = serializers.CharField(source='criado_por.nome', read_only=True, allow_null=True)
+    atualizado_por_nome = serializers.CharField(source='atualizado_por.nome', read_only=True, allow_null=True)
     risco = serializers.SlugRelatedField(slug_field='uuid', queryset=Risco.objects.all())
 
     class Meta:
         model = Monitoramento
         fields = '__all__'
+        read_only_fields = [
+            'criado_por', 'criado_em', 'criado_por_nome',
+            'atualizado_por', 'atualizado_em', 'atualizado_por_nome',
+        ]
 
 
 class ComentarioMonitoramentoSerializer(serializers.ModelSerializer):
@@ -295,5 +307,11 @@ class ComentarioMonitoramentoSerializer(serializers.ModelSerializer):
 class HistoricoPlanoSerializer(serializers.ModelSerializer):
     class Meta:
         model = HistoricoPlano
-        fields = ['id', 'usuario_nome', 'data_hora', 'descricao']
-        read_only_fields = ['id', 'data_hora']
+        fields = [
+            'id', 'usuario', 'usuario_nome', 'data_hora', 'descricao',
+            'plano_acao', 'monitoramento',
+        ]
+        read_only_fields = [
+            'id', 'usuario', 'usuario_nome', 'data_hora', 'descricao',
+            'plano_acao', 'monitoramento',
+        ]

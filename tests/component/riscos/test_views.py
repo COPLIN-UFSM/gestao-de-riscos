@@ -380,6 +380,10 @@ class TestPlanoAcaoAutoProgresso:
         assert response.status_code == status.HTTP_200_OK
         acao.refresh_from_db()
         assert acao.progresso == 100
+        assert acao.atualizado_por == infra_risco["u1"]
+        assert acao.atualizado_em is not None
+        historico = HistoricoPlano.objects.get(plano_acao=acao, descricao="Plano de ação atualizado")
+        assert historico.usuario == infra_risco["u1"]
 
     def test_progresso_nao_alterado_em_outros_status(self, api_client, infra_risco):
         # status diferente de Concluída não deve forcar o progresso a 100
@@ -404,6 +408,7 @@ class TestPlanoAcaoAutoProgresso:
         assert response.status_code == status.HTTP_200_OK
         acao.refresh_from_db()
         assert acao.progresso == 55
+        assert acao.atualizado_por == infra_risco["u1"]
 
 
 @pytest.mark.django_db
@@ -531,6 +536,7 @@ class TestMonitoramentoViewSet:
             "/api/riscos/monitoramentos/",
             {
                 "risco": str(risco.uuid),
+                "criado_por": infra_risco["u2"].id,
                 "resultados": "Resultado novo",
                 "acoes_futuras": "Acao futura nova",
                 "analise_critica": "Analise nova",
@@ -540,6 +546,49 @@ class TestMonitoramentoViewSet:
 
         assert response.status_code == status.HTTP_201_CREATED
         assert Monitoramento.objects.filter(risco=risco).exists()
+        monitoramento = Monitoramento.objects.get(risco=risco)
+        assert monitoramento.criado_por == infra_risco["u1"]
+        assert monitoramento.criado_em is not None
+        assert monitoramento.atualizado_por is None
+        historico = HistoricoPlano.objects.get(monitoramento=monitoramento)
+        assert historico.usuario == infra_risco["u1"]
+
+    def test_atualiza_monitoramento_existente_e_registra_historico(self, api_client, infra_risco):
+        risco = infra_risco["risco"]
+        monitoramento = Monitoramento.objects.create(
+            risco=risco,
+            resultados="Resultado anterior",
+            acoes_futuras="Ação anterior",
+            analise_critica="Análise anterior",
+        )
+        data_verificacao_original = monitoramento.data_verificacao
+        api_client.force_authenticate(user=infra_risco["u1"])
+
+        response = api_client.patch(
+            f"/api/riscos/monitoramentos/{monitoramento.id}/",
+            {
+                "resultados": "Resultado atualizado",
+                "acoes_futuras": "Ação atualizada",
+                "analise_critica": "Análise atualizada",
+                "atualizado_por": infra_risco["u2"].id,
+            },
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        monitoramento.refresh_from_db()
+        assert monitoramento.resultados == "Resultado atualizado"
+        assert monitoramento.acoes_futuras == "Ação atualizada"
+        assert monitoramento.analise_critica == "Análise atualizada"
+        assert monitoramento.data_verificacao == data_verificacao_original
+        assert monitoramento.atualizado_por == infra_risco["u1"]
+        assert monitoramento.atualizado_em is not None
+        assert HistoricoPlano.objects.filter(
+            risco=risco,
+            monitoramento=monitoramento,
+            usuario=infra_risco["u1"],
+            descricao="Monitoramento atualizado.",
+        ).exists()
 
 
 @pytest.mark.django_db
@@ -573,6 +622,7 @@ class TestPlanoAcaoFiltroUUID:
             "/api/riscos/acoes/",
             {
                 "risco": str(risco.uuid),
+                "criado_por": infra_risco["u2"].id,
                 "tipo_resposta": "Mitigar",
                 "descricao_acao": "Descricao da acao",
                 "responsavel": "Responsavel",
@@ -584,6 +634,11 @@ class TestPlanoAcaoFiltroUUID:
         )
 
         assert response.status_code == status.HTTP_201_CREATED
+        plano = PlanoAcao.objects.get(risco=risco)
+        assert plano.criado_por == infra_risco["u1"]
+        assert plano.criado_em is not None
+        historico = HistoricoPlano.objects.get(plano_acao=plano)
+        assert historico.usuario == infra_risco["u1"]
 
 
 @pytest.mark.django_db
@@ -655,4 +710,3 @@ class TestExportarRelatorioGerencial:
         assert response["Content-Type"] == "application/pdf"
         assert "relatorio-gerencial" in response["Content-Disposition"]
         assert response.content.startswith(b"%PDF")
-

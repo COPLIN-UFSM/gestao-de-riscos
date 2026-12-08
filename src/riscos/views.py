@@ -1,6 +1,7 @@
 from collections import defaultdict
 from datetime import date
 
+from django.utils import timezone
 from django.db.models import Exists, OuterRef, Q, Subquery
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, status, viewsets
@@ -499,21 +500,25 @@ class PlanoAcaoViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         if serializer.validated_data.get('status') == 'Concluída':
             serializer.validated_data['progresso'] = 100
-        super().perform_update(serializer)
+        serializer.save(atualizado_por=self.request.user, atualizado_em=timezone.now())
         plano = serializer.instance
         HistoricoPlano.objects.create(
             risco=plano.risco,
+            usuario=self.request.user,
+            plano_acao=plano,
             usuario_nome=self.request.user.nome,
             descricao="Plano de ação atualizado",
         )
 
     def perform_create(self, serializer):
-        super().perform_create(serializer)
+        serializer.save(criado_por=self.request.user)
         plano = serializer.instance
         HistoricoPlano.objects.create(
             risco=plano.risco,
+            usuario=self.request.user,
+            plano_acao=plano,
             usuario_nome=self.request.user.nome,
-            descricao="Plano de ação cadastrado",
+            descricao="Plano de ação cadastrado.",
         )
 
 
@@ -530,12 +535,25 @@ class MonitoramentoViewSet(viewsets.ModelViewSet):
         return queryset.order_by("-data_verificacao")
 
     def perform_create(self, serializer):
-        super().perform_create(serializer)
+        serializer.save(criado_por=self.request.user)
         monitoramento = serializer.instance
         HistoricoPlano.objects.create(
             risco=monitoramento.risco,
+            usuario=self.request.user,
+            monitoramento=monitoramento,
             usuario_nome=self.request.user.nome,
-            descricao="Monitoramento registrado",
+            descricao="Monitoramento registrado.",
+        )
+
+    def perform_update(self, serializer):
+        serializer.save(atualizado_por=self.request.user, atualizado_em=timezone.now())
+        monitoramento = serializer.instance
+        HistoricoPlano.objects.create(
+            risco=monitoramento.risco,
+            usuario=self.request.user,
+            monitoramento=monitoramento,
+            usuario_nome=self.request.user.nome,
+            descricao="Monitoramento atualizado.",
         )
 
 

@@ -22,6 +22,7 @@ const VisualizarPlano = () => {
   const [exporting, setExporting] = useState('');
   const [showMonitoramentoForm, setShowMonitoramentoForm] = useState(false);
   const [savingMonitoramento, setSavingMonitoramento] = useState(false);
+  const [editingMonitoramentoId, setEditingMonitoramentoId] = useState(null);
   const [monitoramentoErrors, setMonitoramentoErrors] = useState({});
   const [monitoramentoForm, setMonitoramentoForm] = useState({
     resultados: '',
@@ -84,6 +85,14 @@ const VisualizarPlano = () => {
     return 'status-default';
   };
 
+  const formatarDataMonitoramento = (data) => (
+    data ? new Date(`${data}T00:00:00`).toLocaleDateString('pt-BR') : 'Data indisponível'
+  );
+
+  const formatarDataHora = (data) => (
+    data ? new Date(data).toLocaleString('pt-BR') : 'Data indisponível'
+  );
+
   async function baixarArquivo(tipo) {
     setExporting(tipo);
     try {
@@ -124,20 +133,51 @@ const VisualizarPlano = () => {
 
     setSavingMonitoramento(true);
     try {
-      const res = await api.post('/riscos/monitoramentos/', {
-        ...monitoramentoForm,
-        risco: plano.uuid,
-      });
-      setMonitoramentos(prev => [res.data, ...prev]);
+      const res = editingMonitoramentoId
+        ? await api.patch(`/riscos/monitoramentos/${editingMonitoramentoId}/`, monitoramentoForm)
+        : await api.post('/riscos/monitoramentos/', {
+          ...monitoramentoForm,
+          risco: plano.uuid,
+        });
+      if (editingMonitoramentoId) {
+        setMonitoramentos(prev => prev.map(item => item.id === res.data.id ? res.data : item));
+      } else {
+        setMonitoramentos(prev => [res.data, ...prev]);
+      }
       setMonitoramentoForm({ resultados: '', acoes_futuras: '', analise_critica: '' });
       setMonitoramentoErrors({});
+      setEditingMonitoramentoId(null);
       setShowMonitoramentoForm(false);
-      showFeedback({ type: 'success', title: 'Monitoramento registrado', message: 'O acompanhamento foi salvo com sucesso.' });
+      showFeedback({
+        type: 'success',
+        title: editingMonitoramentoId ? 'Monitoramento atualizado' : 'Monitoramento registrado',
+        message: editingMonitoramentoId
+          ? 'As alterações no acompanhamento foram salvas.'
+          : 'O acompanhamento foi salvo com sucesso.',
+      });
     } catch (err) {
       showFeedback({ type: 'error', title: 'Erro ao salvar', message: getApiErrorMessage(err, 'monitoramento') });
     } finally {
       setSavingMonitoramento(false);
     }
+  }
+
+  function iniciarEdicaoMonitoramento(monitoramento) {
+    setMonitoramentoForm({
+      resultados: monitoramento.resultados,
+      acoes_futuras: monitoramento.acoes_futuras,
+      analise_critica: monitoramento.analise_critica,
+    });
+    setMonitoramentoErrors({});
+    setEditingMonitoramentoId(monitoramento.id);
+    setShowMonitoramentoForm(true);
+  }
+
+  function cancelarEdicaoMonitoramento() {
+    setShowMonitoramentoForm(false);
+    setEditingMonitoramentoId(null);
+    setMonitoramentoErrors({});
+    setMonitoramentoForm({ resultados: '', acoes_futuras: '', analise_critica: '' });
   }
 
   if (loading) {
@@ -322,6 +362,19 @@ const VisualizarPlano = () => {
                     <label>PERÍODO</label>
                     <span>{new Date(planoAcao.data_inicio).toLocaleDateString()} até {new Date(planoAcao.data_fim).toLocaleDateString()}</span>
                   </div>
+                  <div className="info-item full item-audit">
+                    <label>REGISTRO E EDIÇÕES</label>
+                    <span>
+                      Criado por {planoAcao.criado_por_nome || 'não identificado'}
+                      {planoAcao.criado_em && ` em ${formatarDataHora(planoAcao.criado_em)}`}
+                    </span>
+                    {planoAcao.atualizado_por_nome && (
+                      <span>
+                        Última edição por {planoAcao.atualizado_por_nome}
+                        {planoAcao.atualizado_em && ` em ${formatarDataHora(planoAcao.atualizado_em)}`}
+                      </span>
+                    )}
+                  </div>
                   {planoAcao.observacoes && (
                     <div className="info-item full">
                       <label>OBSERVAÇÕES</label>
@@ -351,8 +404,14 @@ const VisualizarPlano = () => {
                 <button
                   className="btn-add-monitoramento"
                   onClick={() => {
-                    setShowMonitoramentoForm(v => !v);
-                    setMonitoramentoErrors({});
+                    if (showMonitoramentoForm) {
+                      cancelarEdicaoMonitoramento();
+                    } else {
+                      setMonitoramentoForm({ resultados: '', acoes_futuras: '', analise_critica: '' });
+                      setEditingMonitoramentoId(null);
+                      setMonitoramentoErrors({});
+                      setShowMonitoramentoForm(true);
+                    }
                   }}
                 >
                   {showMonitoramentoForm ? 'Cancelar' : '+ Registrar'}
@@ -362,6 +421,13 @@ const VisualizarPlano = () => {
 
             {showMonitoramentoForm && (
               <form className="monitoramento-form" onSubmit={salvarMonitoramento} noValidate>
+                {editingMonitoramentoId && (
+                  <p className="monitor-edit-notice">
+                    Editando monitoramento de {formatarDataMonitoramento(
+                      monitoramentos.find(item => item.id === editingMonitoramentoId)?.data_verificacao
+                    )}. A data original será mantida.
+                  </p>
+                )}
                 <div className="monitor-field">
                   <label>Resultados observados <span className="required">*</span></label>
                   <textarea
@@ -407,9 +473,16 @@ const VisualizarPlano = () => {
                   />
                   {monitoramentoErrors.analise_critica && <span className="field-error">{monitoramentoErrors.analise_critica}</span>}
                 </div>
-                <button type="submit" className="btn-edit-main" disabled={savingMonitoramento}>
-                  {savingMonitoramento ? 'Salvando...' : 'Salvar monitoramento'}
-                </button>
+                <div className="monitoramento-form-actions">
+                  <button type="button" className="btn-cancel-monitoramento" onClick={cancelarEdicaoMonitoramento}>
+                    Cancelar
+                  </button>
+                  <button type="submit" className="btn-edit-main" disabled={savingMonitoramento}>
+                    {savingMonitoramento
+                      ? 'Salvando...'
+                      : editingMonitoramentoId ? 'Salvar alterações' : 'Salvar monitoramento'}
+                  </button>
+                </div>
               </form>
             )}
 
@@ -421,8 +494,28 @@ const VisualizarPlano = () => {
               <div className="monitoramento-lista">
                 {monitoramentos.map((m) => (
                   <div key={m.id} className="monitoramento-item">
-                    <div className="monitor-data">{new Date(m.data_verificacao).toLocaleDateString('pt-BR')}</div>
+                    <div className="monitor-data">{formatarDataMonitoramento(m.data_verificacao)}</div>
                     <div className="monitor-campos">
+                      <div className="monitor-audit">
+                        Registrado por {m.criado_por_nome || 'não identificado'}
+                        {m.criado_em && ` em ${formatarDataHora(m.criado_em)}`}
+                        {m.atualizado_por_nome && (
+                          <span>
+                            Última edição por {m.atualizado_por_nome}
+                            {m.atualizado_em && ` em ${formatarDataHora(m.atualizado_em)}`}
+                          </span>
+                        )}
+                      </div>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          className="btn-edit-monitoramento"
+                          onClick={() => iniciarEdicaoMonitoramento(m)}
+                          disabled={savingMonitoramento}
+                        >
+                          Editar monitoramento
+                        </button>
+                      )}
                       <div className="monitor-campo">
                         <strong>Resultados</strong>
                         <p>{m.resultados}</p>
