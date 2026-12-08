@@ -41,11 +41,10 @@ const PlanosRisco = () => {
   const { user } = useAuth();
   const safeUser = user || {};
   const userSetoresIds = safeUser.setores?.map(s => s.id) || [];
-  const primeiroSetor = safeUser.setores?.[0]?.id || '';
 
   const [search, setSearch] = useState('');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-  const [filterSetor, setFilterSetor] = useState(primeiroSetor);
+  const [filterSetor, setFilterSetor] = useState('');
   const [filterCategoria, setFilterCategoria] = useState('');
   const [filterDataInicio, setFilterDataInicio] = useState('');
   const [filterDataFim, setFilterDataFim] = useState('');
@@ -424,7 +423,7 @@ const PlanosRisco = () => {
                   <input type="date" value={filterDataFim} onChange={(e) => setFilterDataFim(e.target.value)} />
                 </div>
                 <button className="btn-clear-filters" onClick={() => {
-                  setFilterSetor(primeiroSetor);
+                  setFilterSetor('');
                   setFilterCategoria('');
                   setFilterDataInicio('');
                   setFilterDataFim('');
