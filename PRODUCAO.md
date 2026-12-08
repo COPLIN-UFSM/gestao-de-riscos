@@ -2,6 +2,8 @@
 
 Esse arquivo explica como colocar a aplicação em produção, na primeira vez que ela precisar ser configurada.
 
+![Topologia de implantacao em producao](docs/images/generated/production-deployment.svg)
+
 ## Uma vez por servidor
 
 No servidor de produção, crie um action runner e execute-o. Instruções na documentação do GitHub

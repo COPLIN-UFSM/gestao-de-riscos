@@ -10,6 +10,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import action
@@ -23,8 +24,15 @@ from .models import UnidadeOrganizacional, Usuario
 from .serializers import (
     AdminEditarUsuarioSerializer,
     AtualizarPerfilSerializer,
+    ErroSerializer,
+    LoginRequestSerializer,
+    LoginResponseSerializer,
+    MensagemSerializer,
+    RedefinirSenhaSerializer,
     RegistroUsuarioSerializer,
+    SolicitarRedefinicaoSenhaSerializer,
     UnidadeOrganizacionalSerializer,
+    UsuarioAtualizadoSerializer,
     UsuarioSerializer,
 )
 
@@ -51,6 +59,10 @@ class SolicitarRedefinicaoSenhaView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "password_reset"
 
+    @extend_schema(
+        request=SolicitarRedefinicaoSenhaSerializer,
+        responses={200: MensagemSerializer, 400: ErroSerializer},
+    )
     def post(self, request):
         email = request.data.get('email')
         if not isinstance(email, str) or not email.strip():
@@ -90,6 +102,10 @@ class RedefinirSenhaView(APIView):
     """Redefine a senha validando um token assinado e temporário do Django."""
     permission_classes = [AllowAny]
 
+    @extend_schema(
+        request=RedefinirSenhaSerializer,
+        responses={200: MensagemSerializer, 400: ErroSerializer},
+    )
     def post(self, request):
         uid = request.data.get('uid')
         token = request.data.get('token')
@@ -316,6 +332,10 @@ class LoginView(APIView):
     """
     permission_classes = [AllowAny]
 
+    @extend_schema(
+        request=LoginRequestSerializer,
+        responses={200: LoginResponseSerializer, 400: ErroSerializer},
+    )
     def post(self, request, *args, **kwargs):
         siape = request.data.get('siape')
         senha = request.data.get('senha')
@@ -341,11 +361,16 @@ class UsuarioLogadoView(APIView):
     """
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses=UsuarioSerializer)
     def get(self, request):
         """Retorna os dados do usuário autenticado."""
         serializador = UsuarioSerializer(request.user)
         return Response(serializador.data)
 
+    @extend_schema(
+        request=AtualizarPerfilSerializer,
+        responses={200: UsuarioAtualizadoSerializer},
+    )
     def patch(self, request):
         """Atualiza parcialmente os dados do usuário (senha, e-mail e unidades)."""
         serializador = AtualizarPerfilSerializer(

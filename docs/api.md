@@ -12,10 +12,14 @@ O projeto utiliza **Token Authentication** com Django REST Framework. Rotas publ
 Uma coleção Postman com todos os endpoints esta disponivel na raiz do repositorio:
 
 ```text
-Gestao_Risco_UFSM.postman_collection.json
+postman/Gestao_Risco_UFSM.postman_collection.json
 ```
 
 Importe-a diretamente no Postman para testar a API com exemplos prontos de corpo e headers.
+
+A especificação OpenAPI, gerada a partir das rotas e serializers do Django REST Framework, está disponível em
+[openapi.yaml](openapi.yaml). O workflow documental valida e atualiza esse arquivo; as descrições de negócio desta
+página e os exemplos da coleção Postman continuam sujeitos a revisão.
 
 ---
 

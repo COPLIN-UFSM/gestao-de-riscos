@@ -1,0 +1,100 @@
+name: Synchronize generated documentation
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "docs/**"
+      - "requirements.txt"
+      - "environment.yml"
+      - "pyproject.toml"
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - "mkdocs.yml"
+      - ".env.example"
+      - ".github/workflows/**"
+      - "manage.py"
+      - "pytest.ini"
+      - "backend/database/**"
+      - "db2_custom_backend/**"
+      - "scripts/generate_doc_images.py"
+      - "scripts/mermaid-cli-config.json"
+      - ".github/workflows/docs-sync.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y graphviz libgraphviz-dev
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Mermaid CLI
+        run: npm install --global @mermaid-js/mermaid-cli@11.4.2
+
+      - name: Generate OpenAPI specification
+        env:
+          DJANGO_SETTINGS_MODULE: src.gestao_risco.settings.test
+          SECRET_KEY: ci-docs-generation-key
+        run: python manage.py spectacular --file docs/openapi.yaml --validate
+
+      - name: Generate database diagram from Django models
+        env:
+          DJANGO_SETTINGS_MODULE: src.gestao_risco.settings.test
+          SECRET_KEY: ci-docs-generation-key
+        run: python manage.py graph_models usuarios riscos --group-models --output docs/images/generated/database-er.svg
+
+      - name: Render Mermaid diagrams
+        run: python scripts/generate_doc_images.py
+
+      - name: Validate documentation site
+        run: mkdocs build --strict
+
+      - name: Open pull request for generated documentation
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.DOCS_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          branch: bot/generated-documentation-${{ github.ref_name }}
+          base: ${{ github.ref_name }}
+          delete-branch: true
+          add-paths: |
+            docs/openapi.yaml
+            docs/images/generated/*.svg
+            scripts/mermaid-manifest.json
+          commit-message: "docs: synchronize generated references"
+          title: "docs: synchronize generated references"
+          body: |
+            This pull request contains documentation generated from the current source:
+            - OpenAPI schema exported from Django REST Framework.
+            - SVGs rendered from Mermaid diagrams in the documentation.
+
+            The workflow builds the MkDocs site before opening this pull request.

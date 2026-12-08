@@ -3,6 +3,8 @@
 Este guia explica como executar o backend e o frontend localmente, sem conectar ao DB2 de produção. Em desenvolvimento,
 o Django usa SQLite persistente; os testes usam um SQLite em memória.
 
+![Arquitetura do ambiente de desenvolvimento](docs/images/generated/architecture.svg)
+
 ## 1. Pré-requisitos
 
 - Python 3.11;
@@ -157,3 +159,23 @@ python -m ruff check .
 
 O perfil de produção é `src.gestao_risco.settings.production` e exige credenciais DB2 e configurações próprias no `.env`
 do servidor. Não use o perfil de produção nem execute `docker compose up` para o fluxo local descrito acima.
+
+## 9. Atualizar documentação gerada
+
+Os diagramas de arquitetura são renderizados dos blocos Mermaid em `docs/arquitetura.md`; o esquema de entidades é
+gerado diretamente dos models Django. A especificação OpenAPI é gerada dos endpoints e serializers. Para atualizar tudo
+localmente, instale o Mermaid CLI e Graphviz (incluindo o executável `dot`) e execute na raiz do repositório:
+
+```bash
+npm install --global @mermaid-js/mermaid-cli@11.4.2
+python manage.py spectacular --file docs/openapi.yaml --validate
+python manage.py graph_models usuarios riscos --group-models --output docs/images/generated/database-er.svg
+python scripts/generate_doc_images.py
+mkdocs build --strict
+```
+
+O workflow também executa esses passos após mudanças e abre um pull request com os arquivos gerados. Revise as descrições
+de negócio da API, os exemplos Postman e as instruções operacionais manualmente; eles não são inferidos com segurança do
+código. Por padrão, o Actions usa `GITHUB_TOKEN`; configure o secret opcional `DOCS_BOT_TOKEN` com permissões de
+conteúdo e pull request para que eventos de CI também sejam disparados para o pull request gerado, caso as regras de
+proteção da branch exijam essas verificações.

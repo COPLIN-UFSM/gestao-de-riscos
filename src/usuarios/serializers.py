@@ -1,9 +1,13 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .models import UnidadeOrganizacional, Usuario
 
 
 class UnidadeOrganizacionalSerializer(serializers.ModelSerializer):
+    label_curto = serializers.CharField(read_only=True)
+    label_completo = serializers.CharField(read_only=True)
+
     class Meta:
         model = UnidadeOrganizacional
         fields = [
@@ -24,6 +28,41 @@ class UnidadeOrganizacionalSerializer(serializers.ModelSerializer):
 # Views e testes antigos importavam "SetorSerializer"; mantido para não quebrar
 # esses imports sem necessidade. Prefira "UnidadeOrganizacionalSerializer" no código novo.
 SetorSerializer = UnidadeOrganizacionalSerializer
+
+
+class LoginRequestSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    siape = serializers.CharField()
+    senha = serializers.CharField(write_only=True)
+
+
+class MensagemSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    mensagem = serializers.CharField()
+
+
+class ErroSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    erro = serializers.SerializerMethodField()
+
+    @extend_schema_field(
+        {
+            "oneOf": [
+                {"type": "string"},
+                {"type": "array", "items": {"type": "string"}},
+            ]
+        }
+    )
+    def get_erro(self, dados):
+        return dados["erro"]
+
+
+class SolicitarRedefinicaoSenhaSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    email = serializers.EmailField()
+
+
+class RedefinirSenhaSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    nova_senha = serializers.CharField(write_only=True)
+    confirmacao_senha = serializers.CharField(write_only=True)
 
 
 class RegistroUsuarioSerializer(serializers.ModelSerializer):
@@ -68,6 +107,16 @@ class UsuarioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
         fields = ['uuid', 'id', 'siape', 'nome', 'email', 'setores', 'is_superuser', 'ativo', 'cargo', 'sem_equipe_desde']
+
+
+class LoginResponseSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    token = serializers.CharField()
+    usuario = UsuarioSerializer()
+
+
+class UsuarioAtualizadoSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    mensagem = serializers.CharField()
+    usuario = UsuarioSerializer()
 
 
 class AdminEditarUsuarioSerializer(serializers.ModelSerializer):

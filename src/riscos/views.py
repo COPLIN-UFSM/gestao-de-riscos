@@ -2,6 +2,7 @@ from collections import defaultdict
 from datetime import date
 
 from django.db.models import Exists, OuterRef, Q, Subquery
+from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -390,6 +391,7 @@ class RiscoViewSet(viewsets.ModelViewSet):
             descricao="Plano atualizado",
         )
 
+    @extend_schema(operation_id='riscos_exportar_excel_lista')
     @action(detail=False, methods=['get'], url_path='exportar-excel')
     def exportar_excel(self, request):
         return exportar_riscos_excel(self.get_queryset())
@@ -424,6 +426,7 @@ class RiscoViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(novo)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+    @extend_schema(operation_id='riscos_exportar_excel_individual')
     @action(detail=True, methods=['get'], url_path='exportar-excel')
     def exportar_excel_individual(self, request, uuid=None):
         return exportar_risco_excel(self.get_object())

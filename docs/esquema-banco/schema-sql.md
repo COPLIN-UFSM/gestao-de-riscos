@@ -1,5 +1,9 @@
 # Esquema de Banco de Dados: Gestao-risco-ufsm
 
+> **Referência legada:** este esquema SQL não é atualizado automaticamente e pode divergir dos models atuais. Para a
+> estrutura vigente, consulte o [documento de banco de dados](../banco-de-dados.md) e o diagrama gerado dos models
+> Django.
+
 ---
 
 ## 1. Tabela: Setor

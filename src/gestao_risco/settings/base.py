@@ -19,6 +19,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "rest_framework.authtoken",
+    "drf_spectacular",
+    "django_extensions",
     "corsheaders",
     "src.usuarios",
     "src.riscos",
@@ -60,6 +62,7 @@ WSGI_APPLICATION = "src.gestao_risco.wsgi.application"
 ASGI_APPLICATION = "src.gestao_risco.asgi.application"
 
 REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework.authentication.TokenAuthentication",
     ),
@@ -71,6 +74,13 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "password_reset": "20/hour",
     },
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Gestão de Risco UFSM API",
+    "DESCRIPTION": "API do sistema de gestão de riscos institucionais da UFSM.",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
 }
 
 AUTH_PASSWORD_VALIDATORS = [

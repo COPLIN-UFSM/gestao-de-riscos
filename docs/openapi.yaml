@@ -1,0 +1,2941 @@
+openapi: 3.0.3
+info:
+  title: Gestão de Risco UFSM API
+  version: 1.0.0
+  description: API do sistema de gestão de riscos institucionais da UFSM.
+paths:
+  /api/riscos/acoes/:
+    get:
+      operationId: riscos_acoes_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Um número de página dentro do conjunto de resultados paginado.
+        schema:
+          type: integer
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlanoAcaoList'
+          description: ''
+    post:
+      operationId: riscos_acoes_create
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanoAcao'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlanoAcao'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlanoAcao'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanoAcao'
+          description: ''
+  /api/riscos/acoes/{id}/:
+    get:
+      operationId: riscos_acoes_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Plano de Ação.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanoAcao'
+          description: ''
+    put:
+      operationId: riscos_acoes_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Plano de Ação.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanoAcao'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlanoAcao'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlanoAcao'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanoAcao'
+          description: ''
+    patch:
+      operationId: riscos_acoes_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Plano de Ação.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPlanoAcao'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPlanoAcao'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPlanoAcao'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanoAcao'
+          description: ''
+    delete:
+      operationId: riscos_acoes_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Plano de Ação.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/riscos/comentarios-monitoramento/:
+    get:
+      operationId: riscos_comentarios_monitoramento_list
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ComentarioMonitoramento'
+          description: ''
+    post:
+      operationId: riscos_comentarios_monitoramento_create
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComentarioMonitoramento'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ComentarioMonitoramento'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ComentarioMonitoramento'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComentarioMonitoramento'
+          description: ''
+  /api/riscos/comentarios-monitoramento/{id}/:
+    get:
+      operationId: riscos_comentarios_monitoramento_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Comentário de Monitoramento.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComentarioMonitoramento'
+          description: ''
+    put:
+      operationId: riscos_comentarios_monitoramento_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Comentário de Monitoramento.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComentarioMonitoramento'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ComentarioMonitoramento'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ComentarioMonitoramento'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComentarioMonitoramento'
+          description: ''
+    patch:
+      operationId: riscos_comentarios_monitoramento_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Comentário de Monitoramento.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedComentarioMonitoramento'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedComentarioMonitoramento'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedComentarioMonitoramento'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComentarioMonitoramento'
+          description: ''
+    delete:
+      operationId: riscos_comentarios_monitoramento_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Comentário de Monitoramento.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/riscos/desafios/:
+    get:
+      operationId: riscos_desafios_list
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DesafioPDI'
+          description: ''
+    post:
+      operationId: riscos_desafios_create
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesafioPDI'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DesafioPDI'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DesafioPDI'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DesafioPDI'
+          description: ''
+  /api/riscos/desafios/{id}/:
+    get:
+      operationId: riscos_desafios_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Desafio PDI.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DesafioPDI'
+          description: ''
+    put:
+      operationId: riscos_desafios_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Desafio PDI.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesafioPDI'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DesafioPDI'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DesafioPDI'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DesafioPDI'
+          description: ''
+    patch:
+      operationId: riscos_desafios_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Desafio PDI.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDesafioPDI'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDesafioPDI'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDesafioPDI'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DesafioPDI'
+          description: ''
+    delete:
+      operationId: riscos_desafios_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Desafio PDI.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/riscos/macroprocessos/:
+    get:
+      operationId: riscos_macroprocessos_list
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Macroprocesso'
+          description: ''
+    post:
+      operationId: riscos_macroprocessos_create
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Macroprocesso'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Macroprocesso'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Macroprocesso'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Macroprocesso'
+          description: ''
+  /api/riscos/macroprocessos/{id}/:
+    get:
+      operationId: riscos_macroprocessos_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Macroprocesso.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Macroprocesso'
+          description: ''
+    put:
+      operationId: riscos_macroprocessos_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Macroprocesso.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Macroprocesso'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Macroprocesso'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Macroprocesso'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Macroprocesso'
+          description: ''
+    patch:
+      operationId: riscos_macroprocessos_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Macroprocesso.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMacroprocesso'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMacroprocesso'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMacroprocesso'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Macroprocesso'
+          description: ''
+    delete:
+      operationId: riscos_macroprocessos_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Macroprocesso.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/riscos/monitoramentos/:
+    get:
+      operationId: riscos_monitoramentos_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Um número de página dentro do conjunto de resultados paginado.
+        schema:
+          type: integer
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMonitoramentoList'
+          description: ''
+    post:
+      operationId: riscos_monitoramentos_create
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Monitoramento'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Monitoramento'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Monitoramento'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Monitoramento'
+          description: ''
+  /api/riscos/monitoramentos/{id}/:
+    get:
+      operationId: riscos_monitoramentos_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Monitoramento.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Monitoramento'
+          description: ''
+    put:
+      operationId: riscos_monitoramentos_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Monitoramento.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Monitoramento'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Monitoramento'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Monitoramento'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Monitoramento'
+          description: ''
+    patch:
+      operationId: riscos_monitoramentos_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Monitoramento.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMonitoramento'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMonitoramento'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMonitoramento'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Monitoramento'
+          description: ''
+    delete:
+      operationId: riscos_monitoramentos_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Monitoramento.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/riscos/objetivos/:
+    get:
+      operationId: riscos_objetivos_list
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ObjetivoPDI'
+          description: ''
+    post:
+      operationId: riscos_objetivos_create
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObjetivoPDI'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ObjetivoPDI'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ObjetivoPDI'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObjetivoPDI'
+          description: ''
+  /api/riscos/objetivos/{id}/:
+    get:
+      operationId: riscos_objetivos_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Objetivo PDI.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObjetivoPDI'
+          description: ''
+    put:
+      operationId: riscos_objetivos_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Objetivo PDI.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObjetivoPDI'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ObjetivoPDI'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ObjetivoPDI'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObjetivoPDI'
+          description: ''
+    patch:
+      operationId: riscos_objetivos_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Objetivo PDI.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedObjetivoPDI'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedObjetivoPDI'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedObjetivoPDI'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObjetivoPDI'
+          description: ''
+    delete:
+      operationId: riscos_objetivos_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Objetivo PDI.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/riscos/planos/:
+    get:
+      operationId: riscos_planos_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Um número de página dentro do conjunto de resultados paginado.
+        schema:
+          type: integer
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRiscoList'
+          description: ''
+    post:
+      operationId: riscos_planos_create
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Risco'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Risco'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Risco'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risco'
+          description: ''
+  /api/riscos/planos/{uuid}/:
+    get:
+      operationId: riscos_planos_retrieve
+      parameters:
+      - in: path
+        name: uuid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risco'
+          description: ''
+    put:
+      operationId: riscos_planos_update
+      parameters:
+      - in: path
+        name: uuid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Risco'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Risco'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Risco'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risco'
+          description: ''
+    patch:
+      operationId: riscos_planos_partial_update
+      parameters:
+      - in: path
+        name: uuid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRisco'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRisco'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRisco'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risco'
+          description: ''
+    delete:
+      operationId: riscos_planos_destroy
+      parameters:
+      - in: path
+        name: uuid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/riscos/planos/{uuid}/duplicar/:
+    post:
+      operationId: riscos_planos_duplicar_create
+      parameters:
+      - in: path
+        name: uuid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Risco'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Risco'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Risco'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risco'
+          description: ''
+  /api/riscos/planos/{uuid}/exportar-excel/:
+    get:
+      operationId: riscos_exportar_excel_individual
+      parameters:
+      - in: path
+        name: uuid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risco'
+          description: ''
+  /api/riscos/planos/{uuid}/exportar-pdf/:
+    get:
+      operationId: riscos_planos_exportar_pdf_retrieve
+      parameters:
+      - in: path
+        name: uuid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risco'
+          description: ''
+  /api/riscos/planos/{uuid}/historico/:
+    get:
+      operationId: riscos_planos_historico_retrieve
+      parameters:
+      - in: path
+        name: uuid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risco'
+          description: ''
+  /api/riscos/planos/dashboard/:
+    get:
+      operationId: riscos_planos_dashboard_retrieve
+      description: Retorna os dados consolidados da dashboard respeitando filtros.
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risco'
+          description: ''
+  /api/riscos/planos/estatisticas/:
+    get:
+      operationId: riscos_planos_estatisticas_retrieve
+      description: Retorna estatísticas globais para os cards do dashboard.
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risco'
+          description: ''
+  /api/riscos/planos/exportar-excel/:
+    get:
+      operationId: riscos_exportar_excel_lista
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risco'
+          description: ''
+  /api/riscos/planos/exportar-relatorio/:
+    get:
+      operationId: riscos_planos_exportar_relatorio_retrieve
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risco'
+          description: ''
+  /api/riscos/planos/mapa-analytics/:
+    get:
+      operationId: riscos_planos_mapa_analytics_retrieve
+      description: Retorna os dados analíticos do mapa de riscos respeitando filtros.
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risco'
+          description: ''
+  /api/riscos/processos/:
+    get:
+      operationId: riscos_processos_list
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Processo'
+          description: ''
+    post:
+      operationId: riscos_processos_create
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Processo'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Processo'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Processo'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Processo'
+          description: ''
+  /api/riscos/processos/{id}/:
+    get:
+      operationId: riscos_processos_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Processo.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Processo'
+          description: ''
+    put:
+      operationId: riscos_processos_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Processo.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Processo'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Processo'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Processo'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Processo'
+          description: ''
+    patch:
+      operationId: riscos_processos_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Processo.
+        required: true
+      tags:
+      - riscos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProcesso'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProcesso'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProcesso'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Processo'
+          description: ''
+    delete:
+      operationId: riscos_processos_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Processo.
+        required: true
+      tags:
+      - riscos
+      security:
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/usuarios/gestores/:
+    get:
+      operationId: usuarios_gestores_list
+      description: |-
+        Gestão administrativa de usuários (superusuário only).
+        GET  /api/usuarios/gestores/                   — lista todos os usuários
+        DELETE /api/usuarios/gestores/<uuid>/          — desativa (soft delete)
+        POST /api/usuarios/gestores/<uuid>/reativar/   — reativa
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Um número de página dentro do conjunto de resultados paginado.
+        schema:
+          type: integer
+      tags:
+      - usuarios
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUsuarioList'
+          description: ''
+  /api/usuarios/gestores/{uuid}/:
+    patch:
+      operationId: usuarios_gestores_partial_update
+      description: |-
+        Gestão administrativa de usuários (superusuário only).
+        GET  /api/usuarios/gestores/                   — lista todos os usuários
+        DELETE /api/usuarios/gestores/<uuid>/          — desativa (soft delete)
+        POST /api/usuarios/gestores/<uuid>/reativar/   — reativa
+      parameters:
+      - in: path
+        name: uuid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUsuario'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUsuario'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUsuario'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+          description: ''
+    delete:
+      operationId: usuarios_gestores_destroy
+      description: |-
+        Gestão administrativa de usuários (superusuário only).
+        GET  /api/usuarios/gestores/                   — lista todos os usuários
+        DELETE /api/usuarios/gestores/<uuid>/          — desativa (soft delete)
+        POST /api/usuarios/gestores/<uuid>/reativar/   — reativa
+      parameters:
+      - in: path
+        name: uuid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - usuarios
+      security:
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/usuarios/gestores/{uuid}/reativar/:
+    post:
+      operationId: usuarios_gestores_reativar_create
+      description: |-
+        Gestão administrativa de usuários (superusuário only).
+        GET  /api/usuarios/gestores/                   — lista todos os usuários
+        DELETE /api/usuarios/gestores/<uuid>/          — desativa (soft delete)
+        POST /api/usuarios/gestores/<uuid>/reativar/   — reativa
+      parameters:
+      - in: path
+        name: uuid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Usuario'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Usuario'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Usuario'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+          description: ''
+  /api/usuarios/login/:
+    post:
+      operationId: usuarios_login_create
+      description: |-
+        Endpoint de Login 100% em português. Recebe 'siape' e 'senha'.
+        Retorna o Token de acesso e dados básicos do usuário.
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: ''
+  /api/usuarios/me/:
+    get:
+      operationId: usuarios_me_retrieve
+      description: Retorna os dados do usuário autenticado.
+      tags:
+      - usuarios
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+          description: ''
+    patch:
+      operationId: usuarios_me_partial_update
+      description: Atualiza parcialmente os dados do usuário (senha, e-mail e unidades).
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAtualizarPerfil'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAtualizarPerfil'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAtualizarPerfil'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioAtualizado'
+          description: ''
+  /api/usuarios/recuperar-senha/enviar/:
+    post:
+      operationId: usuarios_recuperar_senha_enviar_create
+      description: Envia um link temporário sem revelar se o endereço está cadastrado.
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitarRedefinicaoSenha'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SolicitarRedefinicaoSenha'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SolicitarRedefinicaoSenha'
+        required: true
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensagem'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: ''
+  /api/usuarios/recuperar-senha/redefinir/:
+    post:
+      operationId: usuarios_recuperar_senha_redefinir_create
+      description: Redefine a senha validando um token assinado e temporário do Django.
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RedefinirSenha'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RedefinirSenha'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RedefinirSenha'
+        required: true
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensagem'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: ''
+  /api/usuarios/registro/:
+    post:
+      operationId: usuarios_registro_create
+      description: Cria um novo usuário gestor. Restrito a superusuários.
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroUsuario'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegistroUsuario'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegistroUsuario'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistroUsuario'
+          description: ''
+  /api/usuarios/setores/:
+    get:
+      operationId: usuarios_setores_list
+      description: |-
+        CRUD completo de Setores da UFSM.
+        Inclui gestão de equipe (membros).
+      tags:
+      - usuarios
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UnidadeOrganizacional'
+          description: ''
+    post:
+      operationId: usuarios_setores_create
+      description: |-
+        CRUD completo de Setores da UFSM.
+        Inclui gestão de equipe (membros).
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+        required: true
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnidadeOrganizacional'
+          description: ''
+  /api/usuarios/setores/{id}/:
+    get:
+      operationId: usuarios_setores_retrieve
+      description: |-
+        CRUD completo de Setores da UFSM.
+        Inclui gestão de equipe (membros).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Unidade Organizacional.
+        required: true
+      tags:
+      - usuarios
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnidadeOrganizacional'
+          description: ''
+    put:
+      operationId: usuarios_setores_update
+      description: |-
+        CRUD completo de Setores da UFSM.
+        Inclui gestão de equipe (membros).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Unidade Organizacional.
+        required: true
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+        required: true
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnidadeOrganizacional'
+          description: ''
+    patch:
+      operationId: usuarios_setores_partial_update
+      description: |-
+        CRUD completo de Setores da UFSM.
+        Inclui gestão de equipe (membros).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Unidade Organizacional.
+        required: true
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUnidadeOrganizacional'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUnidadeOrganizacional'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUnidadeOrganizacional'
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnidadeOrganizacional'
+          description: ''
+    delete:
+      operationId: usuarios_setores_destroy
+      description: |-
+        CRUD completo de Setores da UFSM.
+        Inclui gestão de equipe (membros).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Unidade Organizacional.
+        required: true
+      tags:
+      - usuarios
+      security:
+      - tokenAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/usuarios/setores/{id}/adicionar_membro/:
+    post:
+      operationId: usuarios_setores_adicionar_membro_create
+      description: Adiciona um usuário (existente pelo SIAPE) a esta unidade. Requer
+        cargo gestor_adm ou superusuário.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Unidade Organizacional.
+        required: true
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnidadeOrganizacional'
+          description: ''
+  /api/usuarios/setores/{id}/desativar/:
+    post:
+      operationId: usuarios_setores_desativar_create
+      description: Desativa ou reativa uma unidade organizacional.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Unidade Organizacional.
+        required: true
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnidadeOrganizacional'
+          description: ''
+  /api/usuarios/setores/{id}/membros/:
+    get:
+      operationId: usuarios_setores_membros_retrieve
+      description: Retorna a lista de gestores vinculados a esta unidade.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Unidade Organizacional.
+        required: true
+      tags:
+      - usuarios
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnidadeOrganizacional'
+          description: ''
+  /api/usuarios/setores/{id}/remover_membro/:
+    post:
+      operationId: usuarios_setores_remover_membro_create
+      description: Remove o vínculo de um gestor com esta unidade. Requer cargo gestor_adm
+        ou superusuário.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Um valor inteiro único que identifica este Unidade Organizacional.
+        required: true
+      tags:
+      - usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UnidadeOrganizacional'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnidadeOrganizacional'
+          description: ''
+  /api/usuarios/setores/admin/:
+    get:
+      operationId: usuarios_setores_admin_retrieve
+      description: Retorna a lista completa de unidades para administradores do sistema.
+      tags:
+      - usuarios
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnidadeOrganizacional'
+          description: ''
+components:
+  schemas:
+    CargoEnum:
+      enum:
+      - gestor
+      - gestor_adm
+      type: string
+      description: |-
+        * `gestor` - Gestor
+        * `gestor_adm` - Gestor Administrador
+    CategoriaEnum:
+      enum:
+      - Operacional
+      - Estratégico
+      - Integridade
+      - Imagem
+      - Financeiro
+      type: string
+      description: |-
+        * `Operacional` - Operacional
+        * `Estratégico` - Estratégico
+        * `Integridade` - Integridade
+        * `Imagem` - Imagem
+        * `Financeiro` - Financeiro
+    ComentarioMonitoramento:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        monitoramento:
+          type: integer
+        usuario:
+          type: integer
+          readOnly: true
+        usuario_nome:
+          type: string
+          readOnly: true
+        comentario:
+          type: string
+        data_hora:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - comentario
+      - data_hora
+      - id
+      - monitoramento
+      - usuario
+      - usuario_nome
+    DesafioPDI:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        ativo:
+          type: boolean
+        numero:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+          title: Número do Desafio
+        descricao:
+          type: string
+          title: Descrição
+          maxLength: 255
+      required:
+      - descricao
+      - id
+      - numero
+    EficaciaControleEnum:
+      enum:
+      - Inexistente
+      - Fraco
+      - Satisfatório
+      - Forte
+      type: string
+      description: |-
+        * `Inexistente` - Inexistente
+        * `Fraco` - Fraco
+        * `Satisfatório` - Satisfatório
+        * `Forte` - Forte
+    Erro:
+      type: object
+      properties:
+        erro:
+          oneOf:
+          - type: string
+          - type: array
+            items:
+              type: string
+          readOnly: true
+      required:
+      - erro
+    LoginRequest:
+      type: object
+      properties:
+        siape:
+          type: string
+        senha:
+          type: string
+          writeOnly: true
+      required:
+      - senha
+      - siape
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+      required:
+      - token
+      - usuario
+    Macroprocesso:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        ativo:
+          type: boolean
+        nome:
+          type: string
+          title: Nome do Processo
+          maxLength: 255
+      required:
+      - id
+      - nome
+    Mensagem:
+      type: object
+      properties:
+        mensagem:
+          type: string
+      required:
+      - mensagem
+    Monitoramento:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        risco:
+          type: string
+          format: uuid
+        ativo:
+          type: boolean
+        data_verificacao:
+          type: string
+          format: date
+          readOnly: true
+        resultados:
+          type: string
+        acoes_futuras:
+          type: string
+        analise_critica:
+          type: string
+      required:
+      - acoes_futuras
+      - analise_critica
+      - data_verificacao
+      - id
+      - resultados
+      - risco
+    ObjetivoPDI:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        codigo:
+          type: string
+          title: Código
+          maxLength: 20
+        descricao:
+          type: string
+          title: Descrição
+        desafio:
+          type: integer
+        desafio_detalhes:
+          allOf:
+          - $ref: '#/components/schemas/DesafioPDI'
+          readOnly: true
+      required:
+      - codigo
+      - desafio
+      - desafio_detalhes
+      - descricao
+      - id
+    PaginatedMonitoramentoList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Monitoramento'
+    PaginatedPlanoAcaoList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanoAcao'
+    PaginatedRiscoList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Risco'
+    PaginatedUsuarioList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Usuario'
+    PatchedAtualizarPerfil:
+      type: object
+      description: Serializer para atualização do perfil com validação de senha atual.
+      properties:
+        email:
+          nullable: true
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        id_setores:
+          type: array
+          items:
+            type: integer
+        senha_atual:
+          type: string
+          writeOnly: true
+        nova_senha:
+          type: string
+          writeOnly: true
+          minLength: 8
+        confirmacao_senha:
+          type: string
+          writeOnly: true
+    PatchedComentarioMonitoramento:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        monitoramento:
+          type: integer
+        usuario:
+          type: integer
+          readOnly: true
+        usuario_nome:
+          type: string
+          readOnly: true
+        comentario:
+          type: string
+        data_hora:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedDesafioPDI:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        ativo:
+          type: boolean
+        numero:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+          title: Número do Desafio
+        descricao:
+          type: string
+          title: Descrição
+          maxLength: 255
+    PatchedMacroprocesso:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        ativo:
+          type: boolean
+        nome:
+          type: string
+          title: Nome do Processo
+          maxLength: 255
+    PatchedMonitoramento:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        risco:
+          type: string
+          format: uuid
+        ativo:
+          type: boolean
+        data_verificacao:
+          type: string
+          format: date
+          readOnly: true
+        resultados:
+          type: string
+        acoes_futuras:
+          type: string
+        analise_critica:
+          type: string
+    PatchedObjetivoPDI:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        codigo:
+          type: string
+          title: Código
+          maxLength: 20
+        descricao:
+          type: string
+          title: Descrição
+        desafio:
+          type: integer
+        desafio_detalhes:
+          allOf:
+          - $ref: '#/components/schemas/DesafioPDI'
+          readOnly: true
+    PatchedPlanoAcao:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        risco:
+          type: string
+          format: uuid
+        tipo_resposta:
+          $ref: '#/components/schemas/TipoRespostaEnum'
+        descricao_acao:
+          type: string
+        responsavel:
+          type: string
+        data_inicio:
+          type: string
+          format: date
+        data_fim:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        ativo:
+          type: boolean
+        parceiros:
+          type: string
+          nullable: true
+        progresso:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+        observacoes:
+          type: string
+          nullable: true
+    PatchedProcesso:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nome:
+          type: string
+          maxLength: 255
+        categoria:
+          $ref: '#/components/schemas/CategoriaEnum'
+        macroprocesso:
+          type: integer
+        macroprocesso_detalhes:
+          allOf:
+          - $ref: '#/components/schemas/Macroprocesso'
+          readOnly: true
+        unidades:
+          type: array
+          items:
+            type: integer
+        ativo:
+          type: boolean
+          readOnly: true
+    PatchedRisco:
+      type: object
+      properties:
+        uuid:
+          type: string
+          format: uuid
+          readOnly: true
+        setor:
+          type: integer
+        setor_detalhes:
+          allOf:
+          - $ref: '#/components/schemas/UnidadeOrganizacional'
+          readOnly: true
+        objetivo:
+          type: integer
+        objetivo_detalhes:
+          allOf:
+          - $ref: '#/components/schemas/ObjetivoPDI'
+          readOnly: true
+        macroprocesso:
+          type: integer
+        macroprocesso_detalhes:
+          allOf:
+          - $ref: '#/components/schemas/Macroprocesso'
+          readOnly: true
+        processo:
+          type: integer
+          nullable: true
+        processo_detalhes:
+          allOf:
+          - $ref: '#/components/schemas/ProcessoDetalhes'
+          readOnly: true
+        categoria:
+          $ref: '#/components/schemas/CategoriaEnum'
+        evento:
+          type: string
+        causa:
+          type: string
+        consequencia:
+          type: string
+        controles_atuais:
+          type: string
+        eficacia_controle:
+          $ref: '#/components/schemas/EficaciaControleEnum'
+        probabilidade:
+          type: integer
+        impacto:
+          type: integer
+        nivel_risco:
+          type: integer
+          readOnly: true
+        prob_residual:
+          type: integer
+        imp_residual:
+          type: integer
+        nivel_residual:
+          type: integer
+          readOnly: true
+        periodo_acao:
+          type: object
+          properties:
+            data_inicio:
+              type: string
+              format: date
+              nullable: true
+            data_fim:
+              type: string
+              format: date
+              nullable: true
+          required:
+          - data_inicio
+          - data_fim
+          readOnly: true
+        possui_plano_acao:
+          type: boolean
+          readOnly: true
+        possui_monitoramento:
+          type: boolean
+          readOnly: true
+    PatchedUnidadeOrganizacional:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nome:
+          type: string
+          title: Nome do Setor
+          maxLength: 255
+        sigla:
+          type: string
+          maxLength: 255
+        sigla_centro:
+          type: string
+          default: ''
+          title: Sigla do Centro
+          maxLength: 20
+        nome_centro:
+          type: string
+          title: Nome do Centro
+          maxLength: 255
+        tipo_unidade:
+          type: string
+          default: ''
+          title: Tipo da Unidade
+          maxLength: 100
+        fonte_oficial:
+          type: boolean
+          title: Importado de base oficial
+        ativo:
+          type: boolean
+        label_curto:
+          type: string
+          readOnly: true
+        label_completo:
+          type: string
+          readOnly: true
+    PatchedUsuario:
+      type: object
+      description: Serializer para exibir dados do usuário logado (incluindo lista
+        de setores).
+      properties:
+        uuid:
+          type: string
+          format: uuid
+          readOnly: true
+        id:
+          type: integer
+          readOnly: true
+        siape:
+          type: string
+          title: Matrícula SIAPE
+          maxLength: 20
+        nome:
+          type: string
+          title: Nome Completo
+          maxLength: 255
+        email:
+          nullable: true
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        setores:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnidadeOrganizacional'
+          readOnly: true
+        is_superuser:
+          type: boolean
+          title: Status de superusuário
+          description: Indica que este usuário tem todas as permissões sem atribuí-las
+            explicitamente.
+        ativo:
+          type: boolean
+        cargo:
+          $ref: '#/components/schemas/CargoEnum'
+        sem_equipe_desde:
+          type: string
+          format: date-time
+          nullable: true
+    PlanoAcao:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        risco:
+          type: string
+          format: uuid
+        tipo_resposta:
+          $ref: '#/components/schemas/TipoRespostaEnum'
+        descricao_acao:
+          type: string
+        responsavel:
+          type: string
+        data_inicio:
+          type: string
+          format: date
+        data_fim:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        ativo:
+          type: boolean
+        parceiros:
+          type: string
+          nullable: true
+        progresso:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+        observacoes:
+          type: string
+          nullable: true
+      required:
+      - data_fim
+      - data_inicio
+      - descricao_acao
+      - id
+      - responsavel
+      - risco
+      - status
+      - tipo_resposta
+    Processo:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nome:
+          type: string
+          maxLength: 255
+        categoria:
+          $ref: '#/components/schemas/CategoriaEnum'
+        macroprocesso:
+          type: integer
+        macroprocesso_detalhes:
+          allOf:
+          - $ref: '#/components/schemas/Macroprocesso'
+          readOnly: true
+        unidades:
+          type: array
+          items:
+            type: integer
+        ativo:
+          type: boolean
+          readOnly: true
+      required:
+      - ativo
+      - categoria
+      - id
+      - macroprocesso
+      - macroprocesso_detalhes
+      - nome
+      - unidades
+    ProcessoDetalhes:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nome:
+          type: string
+          maxLength: 255
+        categoria:
+          $ref: '#/components/schemas/CategoriaEnum'
+      required:
+      - categoria
+      - id
+      - nome
+    RedefinirSenha:
+      type: object
+      properties:
+        uid:
+          type: string
+        token:
+          type: string
+        nova_senha:
+          type: string
+          writeOnly: true
+        confirmacao_senha:
+          type: string
+          writeOnly: true
+      required:
+      - confirmacao_senha
+      - nova_senha
+      - token
+      - uid
+    RegistroUsuario:
+      type: object
+      description: Serializer para o cadastro de novos usuários.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        siape:
+          type: string
+          title: Matrícula SIAPE
+          maxLength: 20
+        senha:
+          type: string
+          writeOnly: true
+          minLength: 8
+        nome:
+          type: string
+          title: Nome Completo
+          maxLength: 255
+        email:
+          nullable: true
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        id_setores:
+          type: array
+          items:
+            type: integer
+        cargo:
+          allOf:
+          - $ref: '#/components/schemas/CargoEnum'
+          default: gestor
+      required:
+      - id
+      - nome
+      - senha
+      - siape
+    Risco:
+      type: object
+      properties:
+        uuid:
+          type: string
+          format: uuid
+          readOnly: true
+        setor:
+          type: integer
+        setor_detalhes:
+          allOf:
+          - $ref: '#/components/schemas/UnidadeOrganizacional'
+          readOnly: true
+        objetivo:
+          type: integer
+        objetivo_detalhes:
+          allOf:
+          - $ref: '#/components/schemas/ObjetivoPDI'
+          readOnly: true
+        macroprocesso:
+          type: integer
+        macroprocesso_detalhes:
+          allOf:
+          - $ref: '#/components/schemas/Macroprocesso'
+          readOnly: true
+        processo:
+          type: integer
+          nullable: true
+        processo_detalhes:
+          allOf:
+          - $ref: '#/components/schemas/ProcessoDetalhes'
+          readOnly: true
+        categoria:
+          $ref: '#/components/schemas/CategoriaEnum'
+        evento:
+          type: string
+        causa:
+          type: string
+        consequencia:
+          type: string
+        controles_atuais:
+          type: string
+        eficacia_controle:
+          $ref: '#/components/schemas/EficaciaControleEnum'
+        probabilidade:
+          type: integer
+        impacto:
+          type: integer
+        nivel_risco:
+          type: integer
+          readOnly: true
+        prob_residual:
+          type: integer
+        imp_residual:
+          type: integer
+        nivel_residual:
+          type: integer
+          readOnly: true
+        periodo_acao:
+          type: object
+          properties:
+            data_inicio:
+              type: string
+              format: date
+              nullable: true
+            data_fim:
+              type: string
+              format: date
+              nullable: true
+          required:
+          - data_inicio
+          - data_fim
+          readOnly: true
+        possui_plano_acao:
+          type: boolean
+          readOnly: true
+        possui_monitoramento:
+          type: boolean
+          readOnly: true
+      required:
+      - categoria
+      - causa
+      - consequencia
+      - controles_atuais
+      - eficacia_controle
+      - evento
+      - imp_residual
+      - impacto
+      - macroprocesso_detalhes
+      - nivel_residual
+      - nivel_risco
+      - objetivo
+      - objetivo_detalhes
+      - periodo_acao
+      - possui_monitoramento
+      - possui_plano_acao
+      - prob_residual
+      - probabilidade
+      - processo_detalhes
+      - setor
+      - setor_detalhes
+      - uuid
+    SolicitarRedefinicaoSenha:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+      - email
+    StatusEnum:
+      enum:
+      - Não iniciada
+      - Em andamento
+      - Concluída
+      - Atrasada
+      type: string
+      description: |-
+        * `Não iniciada` - Não iniciada
+        * `Em andamento` - Em andamento
+        * `Concluída` - Concluída
+        * `Atrasada` - Atrasada
+    TipoRespostaEnum:
+      enum:
+      - Mitigar
+      - Evitar
+      - Transferir
+      - Aceitar
+      type: string
+      description: |-
+        * `Mitigar` - Mitigar
+        * `Evitar` - Evitar
+        * `Transferir` - Transferir
+        * `Aceitar` - Aceitar
+    UnidadeOrganizacional:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nome:
+          type: string
+          title: Nome do Setor
+          maxLength: 255
+        sigla:
+          type: string
+          maxLength: 255
+        sigla_centro:
+          type: string
+          default: ''
+          title: Sigla do Centro
+          maxLength: 20
+        nome_centro:
+          type: string
+          title: Nome do Centro
+          maxLength: 255
+        tipo_unidade:
+          type: string
+          default: ''
+          title: Tipo da Unidade
+          maxLength: 100
+        fonte_oficial:
+          type: boolean
+          title: Importado de base oficial
+        ativo:
+          type: boolean
+        label_curto:
+          type: string
+          readOnly: true
+        label_completo:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - label_completo
+      - label_curto
+      - nome
+      - sigla
+    Usuario:
+      type: object
+      description: Serializer para exibir dados do usuário logado (incluindo lista
+        de setores).
+      properties:
+        uuid:
+          type: string
+          format: uuid
+          readOnly: true
+        id:
+          type: integer
+          readOnly: true
+        siape:
+          type: string
+          title: Matrícula SIAPE
+          maxLength: 20
+        nome:
+          type: string
+          title: Nome Completo
+          maxLength: 255
+        email:
+          nullable: true
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        setores:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnidadeOrganizacional'
+          readOnly: true
+        is_superuser:
+          type: boolean
+          title: Status de superusuário
+          description: Indica que este usuário tem todas as permissões sem atribuí-las
+            explicitamente.
+        ativo:
+          type: boolean
+        cargo:
+          $ref: '#/components/schemas/CargoEnum'
+        sem_equipe_desde:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+      - nome
+      - setores
+      - siape
+      - uuid
+    UsuarioAtualizado:
+      type: object
+      properties:
+        mensagem:
+          type: string
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+      required:
+      - mensagem
+      - usuario
+  securitySchemes:
+    tokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"

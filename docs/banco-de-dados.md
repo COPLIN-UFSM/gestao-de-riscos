@@ -6,6 +6,14 @@ Este documento descreve o esquema atual das entidades da aplicação, conforme o
 
 `PK` indica chave primária, `FK` chave estrangeira e `UK` campo único.
 
+O SVG abaixo é gerado diretamente dos models Django e reflete a estrutura atual. O diagrama Mermaid detalhado está
+mantido como referência editorial expandível.
+
+![Diagrama atual gerado dos models Django](images/generated/database-er.svg)
+
+<details>
+<summary>Diagrama Mermaid detalhado (referência manual)</summary>
+
 ```mermaid
 erDiagram
     SETORES {
@@ -154,6 +162,8 @@ erDiagram
     RISCOS ||--o{ HISTORICO_PLANOS : registra
     RISCOS ||--o{ MONITORAMENTOS : acompanha
 ```
+
+</details>
 
 ## Entidades e regras
 

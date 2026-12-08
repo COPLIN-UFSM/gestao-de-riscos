@@ -1,5 +1,7 @@
 ![Preview do Sistema](images/preview.gif)
 
+![Arquitetura do sistema](docs/images/generated/architecture.svg)
+
 # Gestão de Risco UFSM - Mirai Tech
 
 Sistema web para gestão e monitoramento de riscos institucionais da UFSM, com backend em Django REST Framework e frontend em React. O desenvolvimento e os testes usam SQLite; a produção conecta-se ao DB2 institucional.

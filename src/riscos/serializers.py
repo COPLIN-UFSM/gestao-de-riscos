@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
@@ -168,6 +169,16 @@ class RiscoSerializer(serializers.ModelSerializer):
             'periodo_acao', 'possui_plano_acao', 'possui_monitoramento',
         ]
 
+    @extend_schema_field(
+        {
+            "type": "object",
+            "properties": {
+                "data_inicio": {"type": "string", "format": "date", "nullable": True},
+                "data_fim": {"type": "string", "format": "date", "nullable": True},
+            },
+            "required": ["data_inicio", "data_fim"],
+        }
+    )
     def get_periodo_acao(self, obj):
         acao = next(iter(obj.planos_acao.all()), None)
         if not acao:
@@ -177,9 +188,11 @@ class RiscoSerializer(serializers.ModelSerializer):
             "data_fim": acao.data_fim.isoformat(),
         }
 
+    @extend_schema_field(serializers.BooleanField)
     def get_possui_plano_acao(self, obj):
         return any(True for _ in obj.planos_acao.all())
 
+    @extend_schema_field(serializers.BooleanField)
     def get_possui_monitoramento(self, obj):
         return any(True for _ in obj.monitoramentos.all())
 

@@ -1,0 +1,7 @@
+{
+  "config_sha256": "96b52786202bcb709b517fd993c42164ff542ecbf6b13f5ef1096eea02f51c71",
+  "renderer": "11.4.2",
+  "sources": {
+    "docs/arquitetura.md": "a7779fc2dbd33ccf5a98cc2bd02901ac49761537f00284b2aa96dc9e9beed171"
+  }
+}
