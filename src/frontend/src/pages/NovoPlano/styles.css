@@ -255,6 +255,23 @@
   color: var(--primary-blue);
 }
 
+.form-group select.value-selector {
+  width: 44px;
+  min-width: 44px;
+  height: 30px;
+  padding: 2px 4px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #f8fafc;
+  cursor: pointer;
+  text-align: center;
+}
+
+.form-group select.value-selector:focus-visible {
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
+}
+
 .slider-input {
   width: 100%;
   height: 6px;

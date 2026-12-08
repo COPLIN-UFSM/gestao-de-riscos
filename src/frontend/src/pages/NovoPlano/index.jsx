@@ -532,7 +532,15 @@ const NovoPlano = () => {
                   <div className="form-group">
                     <div className="label-row">
                       <label>Probabilidade (1-5)<span className="required">*</span></label>
-                      <span className="value-display">{riscoData.probabilidade}</span>
+                      <select
+                        className="value-display value-selector"
+                        aria-label="Probabilidade"
+                        name="probabilidade"
+                        value={riscoData.probabilidade}
+                        onChange={handleRiscoChange}
+                      >
+                        {[1, 2, 3, 4, 5].map(valor => <option key={valor} value={valor}>{valor}</option>)}
+                      </select>
                     </div>
                     <input 
                       type="range" min="1" max="5" step="1"
@@ -550,7 +558,15 @@ const NovoPlano = () => {
                   <div className="form-group">
                     <div className="label-row">
                       <label>Impacto (1-5)<span className="required">*</span></label>
-                      <span className="value-display">{riscoData.impacto}</span>
+                      <select
+                        className="value-display value-selector"
+                        aria-label="Impacto"
+                        name="impacto"
+                        value={riscoData.impacto}
+                        onChange={handleRiscoChange}
+                      >
+                        {[1, 2, 3, 4, 5].map(valor => <option key={valor} value={valor}>{valor}</option>)}
+                      </select>
                     </div>
                     <input 
                       type="range" min="1" max="5" step="1"

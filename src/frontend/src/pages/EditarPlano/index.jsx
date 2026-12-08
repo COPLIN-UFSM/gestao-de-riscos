@@ -90,8 +90,8 @@ const EditarPlano = () => {
           consequencia: rData.consequencia,
           controles_atuais: rData.controles_atuais,
           eficacia_controle: rData.eficacia_controle,
-          probabilidade: rData.probabilidade,
-          impacto: rData.impacto,
+          probabilidade: rData.probabilidade ?? 3,
+          impacto: rData.impacto ?? 3,
           prob_residual: rData.prob_residual,
           imp_residual: rData.imp_residual
         });
@@ -520,7 +520,15 @@ const EditarPlano = () => {
                   <div className="form-group">
                     <div className="label-row">
                       <label>Probabilidade (1-5)</label>
-                      <span className="value-display">{riscoData.probabilidade}</span>
+                      <select
+                        className="value-display value-selector"
+                        aria-label="Probabilidade"
+                        name="probabilidade"
+                        value={riscoData.probabilidade}
+                        onChange={handleRiscoChange}
+                      >
+                        {[1, 2, 3, 4, 5].map(valor => <option key={valor} value={valor}>{valor}</option>)}
+                      </select>
                     </div>
                     <input 
                       type="range" min="1" max="5" step="1"
@@ -538,7 +546,15 @@ const EditarPlano = () => {
                   <div className="form-group">
                     <div className="label-row">
                       <label>Impacto (1-5)</label>
-                      <span className="value-display">{riscoData.impacto}</span>
+                      <select
+                        className="value-display value-selector"
+                        aria-label="Impacto"
+                        name="impacto"
+                        value={riscoData.impacto}
+                        onChange={handleRiscoChange}
+                      >
+                        {[1, 2, 3, 4, 5].map(valor => <option key={valor} value={valor}>{valor}</option>)}
+                      </select>
                     </div>
                     <input 
                       type="range" min="1" max="5" step="1"
