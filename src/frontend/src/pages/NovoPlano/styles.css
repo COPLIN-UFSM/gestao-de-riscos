@@ -264,11 +264,27 @@
   outline: none;
 }
 
+.slider-level-1 { --slider-thumb-color: #86efc0; }
+.slider-level-2 { --slider-thumb-color: #71e180; }
+.slider-level-3 { --slider-thumb-color: #ffd558; }
+.slider-level-4 { --slider-thumb-color: #ff8a50; }
+.slider-level-5 { --slider-thumb-color: #F95F5F; }
+
 .slider-input::-webkit-slider-thumb {
   appearance: none;
   width: 18px;
   height: 18px;
-  background: var(--primary-blue);
+  background: var(--slider-thumb-color, var(--primary-blue));
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid white;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.slider-input::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  background: var(--slider-thumb-color, var(--primary-blue));
   border-radius: 50%;
   cursor: pointer;
   border: 2px solid white;

@@ -527,7 +527,7 @@ const EditarPlano = () => {
                       name="probabilidade" 
                       value={riscoData.probabilidade} 
                       onChange={handleRiscoChange} 
-                      className="slider-input"
+                      className={`slider-input slider-level-${riscoData.probabilidade}`}
                     />
                     <div className="slider-labels">
                       <span>MUITO BAIXA</span>
@@ -545,7 +545,7 @@ const EditarPlano = () => {
                       name="impacto" 
                       value={riscoData.impacto} 
                       onChange={handleRiscoChange} 
-                      className="slider-input"
+                      className={`slider-input slider-level-${riscoData.impacto}`}
                     />
                     <div className="slider-labels">
                       <span>MUITO BAIXO</span>
