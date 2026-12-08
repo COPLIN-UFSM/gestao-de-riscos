@@ -9,6 +9,7 @@ import api from '../../services/api';
 import { downloadBlob } from '../../utils/downloadFile';
 import { getApiErrorMessage } from '../../utils/getApiErrorMessage';
 import { getSetorLabel } from '../../utils/unidades';
+import { getTempoDesde } from '../../utils/getTempoDesde';
 import { getAlertaPrazo, getRiskColorClass, getRiskLabel } from '../../utils/risco';
 import './styles.css';
 
@@ -446,6 +447,7 @@ const PlanosRisco = () => {
                     <tr>
                       <th>#</th>
                       <th>EVENTO DE RISCO</th>
+                      <th>CRIADO HÁ</th>
                       <th>UNIDADE</th>
                       <th>CATEGORIA</th>
                       <th>NÍVEL (RESIDUAL)</th>
@@ -465,6 +467,7 @@ const PlanosRisco = () => {
                               <span className={`prazo-badge ${alerta.tipo}`}>{alerta.texto}</span>
                             )}
                           </td>
+                          <td>{getTempoDesde(plano.criado_em)}</td>
                           <td>{getSetorLabel(plano.setor_detalhes)}</td>
                           <td>{plano.categoria}</td>
                           <td>
@@ -557,6 +560,7 @@ const PlanosRisco = () => {
                       <h3>{plano.evento}</h3>
 
                       <div className="plan-mobile-meta">
+                        <span><strong>Criado:</strong> {getTempoDesde(plano.criado_em)}</span>
                         <span><strong>Unidade:</strong> {getSetorLabel(plano.setor_detalhes)}</span>
                         <span><strong>Categoria:</strong> {plano.categoria}</span>
                         <span><strong>Nivel residual:</strong> {plano.nivel_residual}</span>

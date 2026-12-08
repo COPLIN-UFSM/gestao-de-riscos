@@ -110,6 +110,7 @@ class ObjetivoPDI(SoftDeleteModel):
 
 class Risco(SoftDeleteModel):
     uuid = models.UUIDField(default=uuid_lib.uuid4, unique=True, editable=False, db_column='uuid')
+    criado_em = models.DateTimeField(auto_now_add=True, db_column='criado_em')
 
     CATEGORIAS_CHOICES = [
         ('Operacional', 'Operacional'),

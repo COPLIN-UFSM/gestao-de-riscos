@@ -148,6 +148,7 @@ class RiscoSerializer(serializers.ModelSerializer):
         'invalid': 'Informe o impacto residual com um número válido.',
     })
     processo_detalhes = ProcessoDetalhesSerializer(source='processo', read_only=True)
+    criado_em = serializers.DateTimeField(read_only=True)
     nivel_risco = serializers.IntegerField(read_only=True)
     nivel_residual = serializers.IntegerField(read_only=True)
     setor_detalhes = UnidadeOrganizacionalSerializer(source='setor', read_only=True)
@@ -160,7 +161,7 @@ class RiscoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Risco
         fields = [
-            'uuid', 'setor', 'setor_detalhes', 'objetivo', 'objetivo_detalhes',
+            'uuid', 'criado_em', 'setor', 'setor_detalhes', 'objetivo', 'objetivo_detalhes',
             'macroprocesso', 'macroprocesso_detalhes', 'processo', 'processo_detalhes',
             'categoria', 'evento',
             'causa', 'consequencia', 'controles_atuais', 'eficacia_controle',

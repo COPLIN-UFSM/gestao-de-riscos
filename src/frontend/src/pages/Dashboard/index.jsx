@@ -7,6 +7,7 @@ import { useFeedback } from '../../context/FeedbackContext';
 import api from '../../services/api';
 import { getApiErrorMessage } from '../../utils/getApiErrorMessage';
 import { getSetorLabel } from '../../utils/unidades';
+import { getTempoDesde } from '../../utils/getTempoDesde';
 import './styles.css';
 
 const AdminDashboard = () => {
@@ -532,6 +533,7 @@ const Dashboard = () => {
                         </svg>
                         {getPlanPeriodLabel(plano)}
                       </p>
+                      <p className="plan-age">Criado {getTempoDesde(plano.criado_em)}</p>
                     </div>
                   </div>
                   <div className={`risk-badge ${getRiskColorClass(plano.nivel_residual)}`}>
