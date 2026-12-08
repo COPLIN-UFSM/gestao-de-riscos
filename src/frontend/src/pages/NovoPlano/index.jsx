@@ -621,6 +621,13 @@ const NovoPlano = () => {
                 </div>
 
                 <div className="form-actions">
+                  <button
+                    type="button"
+                    className="btn-back"
+                    onClick={() => navigate(`/editar-plano/${riscoCriadoUuid}?step=2`)}
+                  >
+                    Voltar
+                  </button>
                   <button type="button" className="btn-back" onClick={() => navigate('/planos')}>Pular Tratamento</button>
                   <button type="submit" className="btn-primary" disabled={loading}>
                     {loading ? 'Finalizando...' : 'Finalizar Plano de Risco'}
