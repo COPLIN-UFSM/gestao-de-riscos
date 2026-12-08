@@ -22,6 +22,7 @@ const VisualizarPlano = () => {
   const [exporting, setExporting] = useState('');
   const [showMonitoramentoForm, setShowMonitoramentoForm] = useState(false);
   const [savingMonitoramento, setSavingMonitoramento] = useState(false);
+  const [monitoramentoErrors, setMonitoramentoErrors] = useState({});
   const [monitoramentoForm, setMonitoramentoForm] = useState({
     resultados: '',
     acoes_futuras: '',
@@ -100,6 +101,27 @@ const VisualizarPlano = () => {
 
   async function salvarMonitoramento(e) {
     e.preventDefault();
+    const novosErros = {};
+    if (!String(monitoramentoForm.resultados).trim()) {
+      novosErros.resultados = 'Descreva os resultados observados.';
+    }
+    if (!String(monitoramentoForm.acoes_futuras).trim()) {
+      novosErros.acoes_futuras = 'Descreva as ações futuras.';
+    }
+    if (!String(monitoramentoForm.analise_critica).trim()) {
+      novosErros.analise_critica = 'Preencha a análise crítica.';
+    }
+    setMonitoramentoErrors(novosErros);
+    const mensagens = Object.values(novosErros);
+    if (mensagens.length) {
+      showFeedback({
+        type: 'warning',
+        title: 'Preencha os campos obrigatórios',
+        message: mensagens.join(' '),
+      });
+      return;
+    }
+
     setSavingMonitoramento(true);
     try {
       const res = await api.post('/riscos/monitoramentos/', {
@@ -108,6 +130,7 @@ const VisualizarPlano = () => {
       });
       setMonitoramentos(prev => [res.data, ...prev]);
       setMonitoramentoForm({ resultados: '', acoes_futuras: '', analise_critica: '' });
+      setMonitoramentoErrors({});
       setShowMonitoramentoForm(false);
       showFeedback({ type: 'success', title: 'Monitoramento registrado', message: 'O acompanhamento foi salvo com sucesso.' });
     } catch (err) {
@@ -326,7 +349,10 @@ const VisualizarPlano = () => {
               {canEdit && (
                 <button
                   className="btn-add-monitoramento"
-                  onClick={() => setShowMonitoramentoForm(v => !v)}
+                  onClick={() => {
+                    setShowMonitoramentoForm(v => !v);
+                    setMonitoramentoErrors({});
+                  }}
                 >
                   {showMonitoramentoForm ? 'Cancelar' : '+ Registrar'}
                 </button>
@@ -334,36 +360,51 @@ const VisualizarPlano = () => {
             </div>
 
             {showMonitoramentoForm && (
-              <form className="monitoramento-form" onSubmit={salvarMonitoramento}>
+              <form className="monitoramento-form" onSubmit={salvarMonitoramento} noValidate>
                 <div className="monitor-field">
-                  <label>Resultados observados</label>
+                  <label>Resultados observados <span className="required">*</span></label>
                   <textarea
-                    required
                     rows={3}
                     value={monitoramentoForm.resultados}
-                    onChange={e => setMonitoramentoForm(p => ({ ...p, resultados: e.target.value }))}
+                    aria-invalid={Boolean(monitoramentoErrors.resultados)}
+                    onChange={e => {
+                      const { value } = e.target;
+                      setMonitoramentoForm(p => ({ ...p, resultados: value }));
+                      setMonitoramentoErrors(p => ({ ...p, resultados: value.trim() ? '' : p.resultados }));
+                    }}
                     placeholder="Descreva os resultados verificados até agora..."
                   />
+                  {monitoramentoErrors.resultados && <span className="field-error">{monitoramentoErrors.resultados}</span>}
                 </div>
                 <div className="monitor-field">
-                  <label>Ações futuras</label>
+                  <label>Ações futuras <span className="required">*</span></label>
                   <textarea
-                    required
                     rows={3}
                     value={monitoramentoForm.acoes_futuras}
-                    onChange={e => setMonitoramentoForm(p => ({ ...p, acoes_futuras: e.target.value }))}
+                    aria-invalid={Boolean(monitoramentoErrors.acoes_futuras)}
+                    onChange={e => {
+                      const { value } = e.target;
+                      setMonitoramentoForm(p => ({ ...p, acoes_futuras: value }));
+                      setMonitoramentoErrors(p => ({ ...p, acoes_futuras: value.trim() ? '' : p.acoes_futuras }));
+                    }}
                     placeholder="O que ainda precisa ser feito..."
                   />
+                  {monitoramentoErrors.acoes_futuras && <span className="field-error">{monitoramentoErrors.acoes_futuras}</span>}
                 </div>
                 <div className="monitor-field">
-                  <label>Análise crítica</label>
+                  <label>Análise crítica <span className="required">*</span></label>
                   <textarea
-                    required
                     rows={3}
                     value={monitoramentoForm.analise_critica}
-                    onChange={e => setMonitoramentoForm(p => ({ ...p, analise_critica: e.target.value }))}
+                    aria-invalid={Boolean(monitoramentoErrors.analise_critica)}
+                    onChange={e => {
+                      const { value } = e.target;
+                      setMonitoramentoForm(p => ({ ...p, analise_critica: value }));
+                      setMonitoramentoErrors(p => ({ ...p, analise_critica: value.trim() ? '' : p.analise_critica }));
+                    }}
                     placeholder="Avaliação do andamento do tratamento..."
                   />
+                  {monitoramentoErrors.analise_critica && <span className="field-error">{monitoramentoErrors.analise_critica}</span>}
                 </div>
                 <button type="submit" className="btn-edit-main" disabled={savingMonitoramento}>
                   {savingMonitoramento ? 'Salvando...' : 'Salvar monitoramento'}

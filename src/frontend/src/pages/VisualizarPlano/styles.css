@@ -382,6 +382,16 @@
   letter-spacing: 0.04em;
 }
 
+.monitor-field .required {
+  color: #e53e3e;
+}
+
+.monitor-field .field-error {
+  color: #c53030;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .monitor-field textarea {
   border: 1px solid #ddd;
   border-radius: 8px;
@@ -393,6 +403,7 @@
 }
 
 .monitor-field textarea:focus { border-color: var(--primary-blue); }
+.monitor-field textarea[aria-invalid="true"] { border-color: #c53030; }
 
 .monitoramento-lista {
   display: flex;
