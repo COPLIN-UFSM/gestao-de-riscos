@@ -64,6 +64,18 @@
   color: var(--text-secondary, #64748b);
 }
 
+.field-error {
+  color: #c53030;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.processes-card input[aria-invalid="true"],
+.processes-card select[aria-invalid="true"],
+.processes-card textarea[aria-invalid="true"] {
+  border-color: #c53030;
+}
+
 @media (max-width: 900px) {
   .processes-content {
     grid-template-columns: 1fr;

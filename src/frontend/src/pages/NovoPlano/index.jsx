@@ -15,6 +15,7 @@ const NovoPlano = () => {
   const safeUser = user || {};
   const [etapa, setEtapa] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState({});
   const { showFeedback } = useFeedback();
   
   // Dados auxiliares
@@ -143,6 +144,7 @@ const NovoPlano = () => {
 
   const handleRiscoChange = (e) => {
     const { name, value } = e.target;
+    setErrors(prev => ({ ...prev, [name]: '' }));
     if (name === 'desafio') {
       setDesafioSelecionado(value);
       setRiscoData(prev => ({ ...prev, objetivo: '' }));
@@ -166,6 +168,7 @@ const NovoPlano = () => {
 
   const handlePlanoAcaoChange = (e) => {
     const { name, value } = e.target;
+    setErrors(prev => ({ ...prev, [name]: '' }));
     setPlanoAcaoData(prev => ({ ...prev, [name]: value }));
   };
 
@@ -212,48 +215,60 @@ const NovoPlano = () => {
   }, [riscoData.probabilidade, riscoData.impacto, riscoData.eficacia_controle]);
 
   const validateIdentificacao = () => {
+    const novosErros = {};
     if (!riscoData.setor) {
-      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione uma unidade ou departamento.' });
-      return false;
+      novosErros.setor = 'Selecione uma unidade ou departamento.';
     }
     if (!desafioSelecionado) {
-      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione um desafio estratégico.' });
-      return false;
+      novosErros.desafio = 'Selecione um desafio estratégico.';
     }
     if (!riscoData.objetivo) {
-      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione um objetivo estratégico.' });
-      return false;
+      novosErros.objetivo = 'Selecione um objetivo estratégico.';
     }
     if (!riscoData.processo && !riscoData.macroprocesso) {
-      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione um processo ou um macroprocesso.' });
-      return false;
+      novosErros.macroprocesso = 'Selecione um processo ou um macroprocesso.';
     }
     if (!String(riscoData.evento).trim()) {
-      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva o evento de risco.' });
-      return false;
+      novosErros.evento = 'Descreva o evento de risco.';
     }
     if (!String(riscoData.categoria).trim()) {
-      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione uma categoria do risco.' });
-      return false;
+      novosErros.categoria = 'Selecione uma categoria do risco.';
     }
     if (!String(riscoData.causa).trim()) {
-      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva a causa do risco.' });
-      return false;
+      novosErros.causa = 'Descreva a causa do risco.';
     }
     if (!String(riscoData.consequencia).trim()) {
-      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva a consequência do risco.' });
+      novosErros.consequencia = 'Descreva a consequência do risco.';
+    }
+    setErrors(novosErros);
+    const mensagens = Object.values(novosErros);
+    if (mensagens.length) {
+      showFeedback({
+        type: 'warning',
+        title: 'Preencha os campos obrigatórios',
+        message: mensagens.join(' '),
+      });
       return false;
     }
     return true;
   };
 
   const validateAvaliacao = () => {
+    const novosErros = {};
     if (!String(riscoData.controles_atuais).trim()) {
-      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva os controles atuais.' });
-      return false;
+      novosErros.controles_atuais = 'Descreva os controles atuais.';
     }
     if (!riscoData.eficacia_controle) {
-      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione a eficácia dos controles internos.' });
+      novosErros.eficacia_controle = 'Selecione a eficácia dos controles internos.';
+    }
+    setErrors(novosErros);
+    const mensagens = Object.values(novosErros);
+    if (mensagens.length) {
+      showFeedback({
+        type: 'warning',
+        title: 'Preencha os campos obrigatórios',
+        message: mensagens.join(' '),
+      });
       return false;
     }
     return true;
@@ -293,8 +308,41 @@ const NovoPlano = () => {
     }
   };
 
+  const validateTratamento = () => {
+    const novosErros = {};
+    if (!String(planoAcaoData.tipo_resposta).trim()) {
+      novosErros.tipo_resposta = 'Selecione o tipo de resposta.';
+    }
+    if (!String(planoAcaoData.responsavel).trim()) {
+      novosErros.responsavel = 'Informe o responsável pela ação.';
+    }
+    if (!String(planoAcaoData.descricao_acao).trim()) {
+      novosErros.descricao_acao = 'Descreva a ação de tratamento.';
+    }
+    if (!String(planoAcaoData.data_inicio).trim()) {
+      novosErros.data_inicio = 'Informe a data de início.';
+    }
+    if (!String(planoAcaoData.data_fim).trim()) {
+      novosErros.data_fim = 'Informe a data prevista de fim.';
+    } else if (planoAcaoData.data_inicio && planoAcaoData.data_fim < planoAcaoData.data_inicio) {
+      novosErros.data_fim = 'A data fim não pode ser anterior à data início.';
+    }
+    setErrors(novosErros);
+    const mensagens = Object.values(novosErros);
+    if (mensagens.length) {
+      showFeedback({
+        type: 'warning',
+        title: 'Preencha os campos obrigatórios',
+        message: mensagens.join(' '),
+      });
+      return false;
+    }
+    return true;
+  };
+
   const handleSubmitFinal = async (e) => {
     e.preventDefault();
+    if (!validateTratamento()) return;
     setLoading(true);
     try {
       await api.post('/riscos/acoes/', {
@@ -362,10 +410,12 @@ const NovoPlano = () => {
                 <div className="form-group">
                   <label>Unidade/Departamento: <span className="required">*</span></label>
                   <select name="setor" value={riscoData.setor} onChange={handleRiscoChange}>
+                    <option value="">Selecione uma unidade...</option>
                     {safeUser.setores?.map(s => (
                       <option key={s.id} value={s.id}>{getSetorLabel(s)}</option>
                     ))}
                   </select>
+                  {errors.setor && <span className="field-error">{errors.setor}</span>}
                 </div>
                 <div className="form-group">
                   <label>Categoria do risco: <span className="required">*</span></label>
@@ -376,6 +426,7 @@ const NovoPlano = () => {
                     <option value="Imagem">Imagem</option>
                     <option value="Financeiro">Financeiro</option>
                   </select>
+                  {errors.categoria && <span className="field-error">{errors.categoria}</span>}
                 </div>
               </div>
 
@@ -389,6 +440,7 @@ const NovoPlano = () => {
                     </option>
                   ))}
                 </select>
+                {errors.desafio && <span className="field-error">{errors.desafio}</span>}
               </div>
 
               <div className="form-group">
@@ -406,6 +458,7 @@ const NovoPlano = () => {
                     <option key={obj.id} value={obj.id}>{obj.codigo} - {obj.descricao}</option>
                   ))}
                 </select>
+                {errors.objetivo && <span className="field-error">{errors.objetivo}</span>}
               </div>
 
               <div className="form-group">
@@ -434,22 +487,26 @@ const NovoPlano = () => {
                     <option key={m.id} value={m.id}>{m.nome}</option>
                   ))}
                 </select>
+                {errors.macroprocesso && <span className="field-error">{errors.macroprocesso}</span>}
                 {riscoData.processo && <small>Preenchido pelo processo selecionado.</small>}
               </div>
 
               <div className="form-group">
                 <label>Evento de Risco (O que pode acontecer?): <span className="required">*</span></label>
                 <textarea name="evento" value={riscoData.evento} onChange={handleRiscoChange} placeholder="Descreva o evento..."></textarea>
+                {errors.evento && <span className="field-error">{errors.evento}</span>}
               </div>
 
               <div className="input-row">
                 <div className="form-group">
                   <label>Causa: <span className="required">*</span></label>
                   <textarea name="causa" value={riscoData.causa} onChange={handleRiscoChange} placeholder="Por que pode acontecer?"></textarea>
+                  {errors.causa && <span className="field-error">{errors.causa}</span>}
                 </div>
                 <div className="form-group">
                   <label>Consequência: <span className="required">*</span></label>
                   <textarea name="consequencia" value={riscoData.consequencia} onChange={handleRiscoChange} placeholder="Impacto do evento..."></textarea>
+                  {errors.consequencia && <span className="field-error">{errors.consequencia}</span>}
                 </div>
               </div>
 
@@ -529,6 +586,7 @@ const NovoPlano = () => {
                     onChange={handleRiscoChange}
                     placeholder="Descreva os controles existentes..."
                   ></textarea>
+                  {errors.controles_atuais && <span className="field-error">{errors.controles_atuais}</span>}
                 </div>
 
                 <div className="form-group">
@@ -546,6 +604,7 @@ const NovoPlano = () => {
                       </button>
                     ))}
                   </div>
+                  {errors.eficacia_controle && <span className="field-error">{errors.eficacia_controle}</span>}
                 </div>
               </div>
 
@@ -577,7 +636,7 @@ const NovoPlano = () => {
               <p className="step-desc">Defina as ações de mitigação para o risco identificado.</p>
               <p className="form-legend"><span className="required">*</span> Campos obrigatórios</p>
 
-              <form onSubmit={handleSubmitFinal}>
+              <form onSubmit={handleSubmitFinal} noValidate>
                 <div className="input-row">
                   <div className="form-group">
                     <label>Tipo de Resposta: <span className="required">*</span></label>
@@ -587,16 +646,19 @@ const NovoPlano = () => {
                       <option value="Transferir">Transferir</option>
                       <option value="Aceitar">Aceitar</option>
                     </select>
+                      {errors.tipo_resposta && <span className="field-error">{errors.tipo_resposta}</span>}
                   </div>
                   <div className="form-group">
                     <label>Responsável: <span className="required">*</span></label>
                     <input type="text" name="responsavel" value={planoAcaoData.responsavel} onChange={handlePlanoAcaoChange} />
+                    {errors.responsavel && <span className="field-error">{errors.responsavel}</span>}
                   </div>
                 </div>
 
                 <div className="form-group">
                   <label>Descrição da Ação: <span className="required">*</span></label>
                   <textarea name="descricao_acao" value={planoAcaoData.descricao_acao} onChange={handlePlanoAcaoChange}></textarea>
+                  {errors.descricao_acao && <span className="field-error">{errors.descricao_acao}</span>}
                 </div>
 
                 <div className="form-group">
@@ -613,10 +675,12 @@ const NovoPlano = () => {
                   <div className="form-group">
                     <label>Data Início: <span className="required">*</span></label>
                     <input type="date" name="data_inicio" value={planoAcaoData.data_inicio} onChange={handlePlanoAcaoChange} />
+                    {errors.data_inicio && <span className="field-error">{errors.data_inicio}</span>}
                   </div>
                   <div className="form-group">
                     <label>Data Fim (Previsão): <span className="required">*</span></label>
                     <input type="date" name="data_fim" value={planoAcaoData.data_fim} onChange={handlePlanoAcaoChange} />
+                    {errors.data_fim && <span className="field-error">{errors.data_fim}</span>}
                   </div>
                 </div>
 

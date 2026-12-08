@@ -20,6 +20,7 @@ export default function Processos() {
   const [processos, setProcessos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({});
   const [form, setForm] = useState({
     nome: '',
     categoria: CATEGORIAS[0],
@@ -50,16 +51,41 @@ export default function Processos() {
   }, [showFeedback]);
 
   function alterarUnidade(id) {
-    setForm((atual) => ({
-      ...atual,
-      unidades: atual.unidades.includes(id)
+    setForm((atual) => {
+      const unidadesAtualizadas = atual.unidades.includes(id)
         ? atual.unidades.filter((unidadeId) => unidadeId !== id)
-        : [...atual.unidades, id],
-    }));
+        : [...atual.unidades, id];
+      setErrors((anteriores) => ({
+        ...anteriores,
+        unidades: unidadesAtualizadas.length ? '' : anteriores.unidades,
+      }));
+      return { ...atual, unidades: unidadesAtualizadas };
+    });
+  }
+
+  function validarProcesso() {
+    const novosErros = {};
+    if (!String(form.nome).trim()) novosErros.nome = 'Informe o nome do processo.';
+    if (!String(form.categoria).trim()) novosErros.categoria = 'Selecione a categoria do processo.';
+    if (!String(form.macroprocesso).trim()) novosErros.macroprocesso = 'Selecione um macroprocesso.';
+    if (!form.unidades.length) novosErros.unidades = 'Selecione pelo menos uma unidade.';
+    setErrors(novosErros);
+
+    const mensagens = Object.values(novosErros);
+    if (mensagens.length) {
+      showFeedback({
+        type: 'warning',
+        title: 'Preencha os campos obrigatórios',
+        message: mensagens.join(' '),
+      });
+      return false;
+    }
+    return true;
   }
 
   async function criarProcesso(event) {
     event.preventDefault();
+    if (!validarProcesso()) return;
     setSaving(true);
     try {
       const response = await api.post('/riscos/processos/', {
@@ -76,6 +102,7 @@ export default function Processos() {
         macroprocesso: '',
         unidades: unidades[0] ? [String(unidades[0].id)] : [],
       });
+      setErrors({});
       showFeedback({
         type: 'success',
         title: 'Processo criado',
@@ -113,7 +140,7 @@ export default function Processos() {
           <section className="processes-card">
             <h2>Cadastrar processo</h2>
             <p>Todo processo deve pertencer a um macroprocesso e a pelo menos uma unidade.</p>
-            <form onSubmit={criarProcesso}>
+            <form onSubmit={criarProcesso} noValidate>
               <div className="form-group">
                 <label htmlFor="processo-nome">Nome do processo <span className="required">*</span></label>
                 <input
@@ -121,8 +148,13 @@ export default function Processos() {
                   required
                   maxLength={255}
                   value={form.nome}
-                  onChange={(event) => setForm({ ...form, nome: event.target.value })}
+                  aria-invalid={Boolean(errors.nome)}
+                  onChange={(event) => {
+                    setForm({ ...form, nome: event.target.value });
+                    setErrors((anteriores) => ({ ...anteriores, nome: event.target.value.trim() ? '' : anteriores.nome }));
+                  }}
                 />
+                {errors.nome && <span className="field-error">{errors.nome}</span>}
               </div>
               <div className="processes-row">
                 <div className="form-group">
@@ -130,12 +162,17 @@ export default function Processos() {
                   <select
                     id="processo-categoria"
                     value={form.categoria}
-                    onChange={(event) => setForm({ ...form, categoria: event.target.value })}
+                    aria-invalid={Boolean(errors.categoria)}
+                    onChange={(event) => {
+                      setForm({ ...form, categoria: event.target.value });
+                      setErrors((anteriores) => ({ ...anteriores, categoria: event.target.value ? '' : anteriores.categoria }));
+                    }}
                   >
                     {CATEGORIAS.map((categoria) => (
                       <option key={categoria} value={categoria}>{categoria}</option>
                     ))}
                   </select>
+                  {errors.categoria && <span className="field-error">{errors.categoria}</span>}
                 </div>
                 <div className="form-group">
                   <label htmlFor="processo-macro">Macroprocesso <span className="required">*</span></label>
@@ -143,13 +180,18 @@ export default function Processos() {
                     id="processo-macro"
                     required
                     value={form.macroprocesso}
-                    onChange={(event) => setForm({ ...form, macroprocesso: event.target.value })}
+                    aria-invalid={Boolean(errors.macroprocesso)}
+                    onChange={(event) => {
+                      setForm({ ...form, macroprocesso: event.target.value });
+                      setErrors((anteriores) => ({ ...anteriores, macroprocesso: event.target.value ? '' : anteriores.macroprocesso }));
+                    }}
                   >
                     <option value="">Selecione um macroprocesso</option>
                     {macroprocessos.map((macro) => (
                       <option key={macro.id} value={macro.id}>{macro.nome}</option>
                     ))}
                   </select>
+                  {errors.macroprocesso && <span className="field-error">{errors.macroprocesso}</span>}
                 </div>
               </div>
               <fieldset className="processes-units">
@@ -164,6 +206,7 @@ export default function Processos() {
                     {getSetorLabel(unidade)}
                   </label>
                 )) : <p>Nenhuma unidade está associada ao seu usuário.</p>}
+                {errors.unidades && <span className="field-error">{errors.unidades}</span>}
               </fieldset>
               <button
                 className="btn-primary"
