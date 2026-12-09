@@ -8,11 +8,13 @@ import api from '../../services/api';
 import { getApiErrorMessage } from '../../utils/getApiErrorMessage';
 import { getSetorLabel } from '../../utils/unidades';
 import { getTempoDesde } from '../../utils/getTempoDesde';
+import { useTour } from '../../context/TourContext';
 import './styles.css';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { startTour } = useTour();
   const safeUser = user || {};
   const [stats, setStats] = useState({ total_planos: 0, riscos_altos: 0, total_usuarios: 0, total_unidades: 0 });
   const [loading, setLoading] = useState(true);
@@ -210,6 +212,11 @@ const AdminDashboard = () => {
             </button>
           ))}
         </section>
+        <div className="dashboard-tour-shortcut">
+          <button type="button" className="tour-restart-button" onClick={startTour}>
+            Refazer tour pelo sistema
+          </button>
+        </div>
       </main>
     </div>
   );
@@ -220,6 +227,7 @@ const PAGE_SIZE = 5;
 const Dashboard = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { startTour } = useTour();
   const safeUser = user || {};
 
   if (safeUser.is_superuser) return <AdminDashboard />;
@@ -361,7 +369,7 @@ const Dashboard = () => {
             <h1>Visão Geral</h1>
           </div>
           <div className="header-actions">
-            <button className="new-plan-button" onClick={() => navigate('/novo-plano')}>
+            <button className="new-plan-button" data-tour="create-plan" onClick={() => navigate('/novo-plano')}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -570,6 +578,11 @@ const Dashboard = () => {
             </div>
           )}
         </section>
+        <div className="dashboard-tour-shortcut">
+          <button type="button" className="tour-restart-button" onClick={startTour}>
+            Refazer tour pelo sistema
+          </button>
+        </div>
       </main>
     </div>
   );

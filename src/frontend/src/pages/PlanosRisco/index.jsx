@@ -525,7 +525,7 @@ const PlanosRisco = () => {
                     <option value="prazo_desc">Prazo (mais distante)</option>
                   </select>
                 </div>
-                <label className="favorites-filter">
+                <label className="favorites-filter" data-tour="favorites-filter">
                 <input
                   type="checkbox"
                   checked={filterFavoritos}
@@ -617,6 +617,7 @@ const PlanosRisco = () => {
                             <button
                               type="button"
                               className={favoritoClassName(plano)}
+                              data-tour={index === 0 ? 'favorite-star' : undefined}
                               aria-label={plano.favorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
                               aria-pressed={Boolean(plano.favorito)}
                               title={plano.favorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
@@ -638,6 +639,7 @@ const PlanosRisco = () => {
                             </button>
                             <button
                               className="btn-action monitoramento"
+                              data-tour="monitor-shortcut"
                               title="Ir para monitoramento"
                               aria-label="Ir para monitoramento"
                               onClick={() => navigate(`/planos/${plano.uuid}#monitoramento`)}
@@ -742,6 +744,7 @@ const PlanosRisco = () => {
                         <button
                           type="button"
                           className={favoritoClassName(plano, true)}
+                          data-tour={index === 0 ? 'favorite-star' : undefined}
                           aria-label={plano.favorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
                           aria-pressed={Boolean(plano.favorito)}
                           onClick={() => alternarFavorito(plano)}
@@ -772,6 +775,7 @@ const PlanosRisco = () => {
 
                         <button
                           className="btn-action monitoramento mobile-action-button"
+                          data-tour="monitor-shortcut"
                           title="Ir para monitoramento"
                           onClick={() => navigate(`/planos/${plano.uuid}#monitoramento`)}
                         >

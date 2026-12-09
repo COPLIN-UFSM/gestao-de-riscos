@@ -7,6 +7,7 @@ import { useFeedback } from '../../context/FeedbackContext';
 import api from '../../services/api';
 import { getApiErrorMessage } from '../../utils/getApiErrorMessage';
 import { getSetorLabel } from '../../utils/unidades';
+import { useTour } from '../../context/TourContext';
 import './styles.css';
 
 const Perfil = () => {
@@ -20,6 +21,7 @@ const Perfil = () => {
   const dropdownRef = useRef(null);
 
   const { user, updateUser, rememberMe, setRememberMe } = useAuth();
+  const { startTour } = useTour();
   const safeUser = user || {};
 
   const [rememberMeForm, setRememberMeForm] = useState(rememberMe);
@@ -240,6 +242,9 @@ const Perfil = () => {
           <div className="perfil-header-top">
             <h1>Editar Perfil</h1>
             <div className="header-actions">
+              <button type="button" className="tour-restart-button" onClick={startTour}>
+                Refazer tour
+              </button>
               <ThemeToggle compact />
             </div>
           </div>
