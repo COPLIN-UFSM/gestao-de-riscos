@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Sidebar from '../../components/Sidebar';
 import ThemeToggle from '../../components/ThemeToggle';
 import { useAuth } from '../../context/AuthContext';
@@ -13,6 +13,7 @@ import './styles.css';
 const VisualizarPlano = () => {
   const { uuid } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [plano, setPlano] = useState(null);
   const [planoAcao, setPlanoAcao] = useState(null);
   const [monitoramentos, setMonitoramentos] = useState([]);
@@ -59,6 +60,12 @@ const VisualizarPlano = () => {
     }
     loadData();
   }, [uuid]);
+
+  useEffect(() => {
+    if (!loading && location.hash === '#monitoramento') {
+      document.getElementById('monitoramento')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [loading, location.hash]);
 
   const canEdit = plano && userSetoresIds.includes(plano.setor);
 
@@ -396,7 +403,7 @@ const VisualizarPlano = () => {
           </section>
 
           {/* Seção 4: Monitoramento */}
-          <section className="view-section">
+          <section id="monitoramento" className="view-section">
             <div className="section-header">
               <span className="section-number">04</span>
               <h3>Acompanhamento (Monitoramento)</h3>

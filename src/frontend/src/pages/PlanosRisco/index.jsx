@@ -484,6 +484,17 @@ const PlanosRisco = () => {
                               </svg>
                             </button>
                             <button
+                              className="btn-action monitoramento"
+                              title="Ir para monitoramento"
+                              aria-label="Ir para monitoramento"
+                              onClick={() => navigate(`/planos/${plano.uuid}#monitoramento`)}
+                            >
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M3 3v18h18"></path>
+                                <path d="m19 9-5 5-4-4-5 5"></path>
+                              </svg>
+                            </button>
+                            <button
                               className="btn-action duplicate"
                               title="Duplicar plano (copia identificação e avaliação)"
                               onClick={() => duplicarPlano(plano)}
@@ -574,6 +585,18 @@ const PlanosRisco = () => {
                             <circle cx="12" cy="12" r="3"></circle>
                           </svg>
                           Visualizar
+                        </button>
+
+                        <button
+                          className="btn-action monitoramento mobile-action-button"
+                          title="Ir para monitoramento"
+                          onClick={() => navigate(`/planos/${plano.uuid}#monitoramento`)}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M3 3v18h18"></path>
+                            <path d="m19 9-5 5-4-4-5 5"></path>
+                          </svg>
+                          Monitoramento
                         </button>
 
                         <button
