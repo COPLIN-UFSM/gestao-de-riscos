@@ -115,6 +115,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(
         verbose_name="E-mail", unique=True, db_column="email", null=True, blank=True
     )
+    preferencias = models.JSONField(default=dict, blank=True, db_column="preferencias")
     cargo = models.CharField(
         max_length=20,
         choices=CARGO_CHOICES,

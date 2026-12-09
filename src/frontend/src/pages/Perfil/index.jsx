@@ -10,6 +10,11 @@ import { getSetorLabel } from '../../utils/unidades';
 import './styles.css';
 
 const Perfil = () => {
+  const DEFAULT_PLAN_COLUMNS = {
+    numero: true,
+    criado_ha: true,
+    unidade: true,
+  };
   const navigate = useNavigate();
   const dropdownRef = useRef(null);
 
@@ -20,6 +25,10 @@ const Perfil = () => {
   const [activeTab, setActiveTab] = useState('informacoes');
   const [riscosFavoritos, setRiscosFavoritos] = useState([]);
   const [riscosFavoritosSelecionados, setRiscosFavoritosSelecionados] = useState([]);
+  const [colunasPlanos, setColunasPlanos] = useState({
+    ...DEFAULT_PLAN_COLUMNS,
+    ...(safeUser.preferencias?.colunas_planos || {}),
+  });
   const [setoresDisponiveis, setSetoresDisponiveis] = useState([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [buscaSetor, setBuscaSetor] = useState('');
@@ -54,6 +63,10 @@ const Perfil = () => {
           Array.isArray(favoritosRes.data) ? favoritosRes.data.map((risco) => risco.uuid) : []
         );
         updateUser(userData);
+        setColunasPlanos({
+          ...DEFAULT_PLAN_COLUMNS,
+          ...(userData.preferencias?.colunas_planos || {}),
+        });
         
         setFormData(prev => ({
           ...prev,
@@ -141,16 +154,28 @@ const Perfil = () => {
 
     if (activeTab === 'favoritos') {
       try {
-        await api.put('/riscos/planos/favoritos/', {
-          riscos: riscosFavoritosSelecionados,
-        });
+        const [favoritosResponse, perfilResponse] = await Promise.all([
+          api.put('/riscos/planos/favoritos/', {
+            riscos: riscosFavoritosSelecionados,
+          }),
+          api.patch('/usuarios/me/', {
+            preferencias: {
+              ...(safeUser.preferencias || {}),
+              colunas_planos: colunasPlanos,
+            },
+          }),
+        ]);
+        if (favoritosResponse.status !== 200 || perfilResponse.status !== 200) {
+          throw new Error('Não foi possível salvar todas as preferências.');
+        }
+        updateUser(perfilResponse.data.usuario);
         setRiscosFavoritos((atuais) =>
           atuais.filter((risco) => riscosFavoritosSelecionados.includes(risco.uuid))
         );
         showFeedback({
           type: 'success',
-          title: 'Favoritos atualizados',
-          message: 'Sua lista de riscos favoritos foi salva.',
+          title: 'Preferências atualizadas',
+          message: 'Suas preferências e sua lista de riscos favoritos foram salvas.',
         });
       } catch (err) {
         const msg = err.response?.data?.erro ||
@@ -374,7 +399,31 @@ const Perfil = () => {
               </>
             ) : (
               <section className="favorite-profile-section">
-                <div className="perfil-section-title">Riscos Favoritos</div>
+                <div className="perfil-section-title">Colunas da tabela de Planos de Risco</div>
+                <p className="favorite-profile-help">
+                  Desmarque as colunas que deseja ocultar na tabela. Essas informações continuarão disponíveis ao visualizar o plano.
+                </p>
+                <div className="column-preferences-list">
+                  {[
+                    ['numero', '#'],
+                    ['criado_ha', 'Criado há'],
+                    ['unidade', 'Unidade'],
+                  ].map(([key, label]) => (
+                    <label key={key} className="column-preference-item">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(colunasPlanos[key])}
+                        onChange={(event) => setColunasPlanos((atuais) => ({
+                          ...atuais,
+                          [key]: event.target.checked,
+                        }))}
+                      />
+                      <span>Mostrar coluna “{label}”</span>
+                    </label>
+                  ))}
+                </div>
+
+                <div className="perfil-section-title favorite-list-title">Riscos Favoritos</div>
                 <p className="favorite-profile-help">
                   Os riscos favoritos aparecem no topo da tabela. Para adicionar um risco, use o ícone de estrela na tabela de Planos de Risco.
                 </p>

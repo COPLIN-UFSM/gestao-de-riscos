@@ -295,6 +295,33 @@
   max-width: 760px;
 }
 
+.favorite-list-title {
+  margin-top: 40px;
+}
+
+.column-preferences-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+  margin-bottom: 24px;
+}
+
+.column-preference-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #333;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.column-preference-item input {
+  width: 16px;
+  height: 16px;
+  accent-color: #003470;
+}
+
 .favorite-profile-item {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

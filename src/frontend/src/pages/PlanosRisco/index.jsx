@@ -39,9 +39,15 @@ const PlanosRisco = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
 
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const safeUser = user || {};
   const userSetoresIds = safeUser.setores?.map(s => s.id) || [];
+  const preferenciasColunas = {
+    numero: true,
+    criado_ha: true,
+    unidade: true,
+    ...(safeUser.preferencias?.colunas_planos || {}),
+  };
 
   const [search, setSearch] = useState('');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -52,6 +58,21 @@ const PlanosRisco = () => {
   const [filterFavoritos, setFilterFavoritos] = useState(false);
   const [ordenacao, setOrdenacao] = useState('desc');
   const { showFeedback } = useFeedback();
+
+  useEffect(() => {
+    if (safeUser.preferencias) return;
+
+    api.get('/usuarios/me/')
+      .then((response) => updateUser(response.data))
+      .catch((err) => {
+        console.error('Erro ao carregar preferências do usuário:', err);
+        showFeedback({
+          type: 'warning',
+          title: 'Preferências indisponíveis',
+          message: 'Não foi possível carregar as preferências da tabela.',
+        });
+      });
+  }, []);
 
   useEffect(() => {
     carregarPlanos();
@@ -367,17 +388,6 @@ const PlanosRisco = () => {
           {showAdvancedFilters && (
             <div className="advanced-filters-panel">
               <div className="filters-row">
-              <label className="favorites-filter">
-                <input
-                  type="checkbox"
-                  checked={filterFavoritos}
-                  onChange={(event) => {
-                    setFilterFavoritos(event.target.checked);
-                    setCurrentPage(1);
-                  }}
-                />
-                Mostrar somente favoritos
-              </label>
               <div className="filter-group">
                   <label>Unidade/Departamento:</label>
                   <div className="setor-dropdown" ref={setorDropdownRef}>
@@ -454,6 +464,17 @@ const PlanosRisco = () => {
                     <option value="prazo_desc">Prazo (mais distante)</option>
                   </select>
                 </div>
+                <label className="favorites-filter">
+                <input
+                  type="checkbox"
+                  checked={filterFavoritos}
+                  onChange={(event) => {
+                    setFilterFavoritos(event.target.checked);
+                    setCurrentPage(1);
+                  }}
+                />
+                Mostrar somente favoritos
+                </label>
               </div>
 
               <div className="filters-row">
@@ -488,10 +509,10 @@ const PlanosRisco = () => {
                 <table className="plans-table">
                   <thead>
                     <tr>
-                      <th>#</th>
+                      {preferenciasColunas.numero && <th>#</th>}
                       <th>EVENTO DE RISCO</th>
-                      <th>CRIADO HÁ</th>
-                      <th>UNIDADE</th>
+                      {preferenciasColunas.criado_ha && <th>CRIADO HÁ</th>}
+                      {preferenciasColunas.unidade && <th>UNIDADE</th>}
                       <th>CATEGORIA</th>
                       <th>NÍVEL (RESIDUAL)</th>
                       <th title="Marque como favorito para manter no topo">FAVORITO</th>
@@ -505,15 +526,17 @@ const PlanosRisco = () => {
                       const alerta = getAlertaPrazo(plano);
                       return (
                         <tr key={plano.uuid}>
-                          <td>#{(currentPage - 1) * pageSize + index + 1}</td>
+                          {preferenciasColunas.numero && (
+                            <td>#{(currentPage - 1) * pageSize + index + 1}</td>
+                          )}
                           <td className="col-evento" title={plano.evento}>
                             {plano.evento}
                             {alerta && (
                               <span className={`prazo-badge ${alerta.tipo}`}>{alerta.texto}</span>
                             )}
                           </td>
-                          <td>{getTempoDesde(plano.criado_em)}</td>
-                          <td>{getSetorLabel(plano.setor_detalhes)}</td>
+                          {preferenciasColunas.criado_ha && <td>{getTempoDesde(plano.criado_em)}</td>}
+                          {preferenciasColunas.unidade && <td>{getSetorLabel(plano.setor_detalhes)}</td>}
                           <td>{plano.categoria}</td>
                           <td>
                             <span className={`risk-badge ${getRiskColorClass(plano.nivel_residual)}`}>
@@ -619,7 +642,9 @@ const PlanosRisco = () => {
                   return (
                     <article key={`mobile-${plano.uuid}`} className="plan-mobile-card">
                       <div className="plan-mobile-top">
-                        <span className="plan-mobile-id">#{(currentPage - 1) * pageSize + index + 1}</span>
+                        {preferenciasColunas.numero && (
+                          <span className="plan-mobile-id">#{(currentPage - 1) * pageSize + index + 1}</span>
+                        )}
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                           {alerta && <span className={`prazo-badge ${alerta.tipo}`}>{alerta.texto}</span>}
                           <span className={`risk-badge ${getRiskColorClass(plano.nivel_residual)}`}>
@@ -631,8 +656,8 @@ const PlanosRisco = () => {
                       <h3>{plano.evento}</h3>
 
                       <div className="plan-mobile-meta">
-                        <span><strong>Criado:</strong> {getTempoDesde(plano.criado_em)}</span>
-                        <span><strong>Unidade:</strong> {getSetorLabel(plano.setor_detalhes)}</span>
+                        {preferenciasColunas.criado_ha && <span><strong>Criado:</strong> {getTempoDesde(plano.criado_em)}</span>}
+                        {preferenciasColunas.unidade && <span><strong>Unidade:</strong> {getSetorLabel(plano.setor_detalhes)}</span>}
                         <span><strong>Categoria:</strong> {plano.categoria}</span>
                         <span><strong>Nivel residual:</strong> {plano.nivel_residual}</span>
                         <button

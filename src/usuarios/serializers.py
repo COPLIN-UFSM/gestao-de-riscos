@@ -106,7 +106,10 @@ class UsuarioSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Usuario
-        fields = ['uuid', 'id', 'siape', 'nome', 'email', 'setores', 'is_superuser', 'ativo', 'cargo', 'sem_equipe_desde']
+        fields = [
+            'uuid', 'id', 'siape', 'nome', 'email', 'setores', 'is_superuser',
+            'ativo', 'cargo', 'sem_equipe_desde', 'preferencias',
+        ]
 
 
 class LoginResponseSerializer(serializers.Serializer):  # pylint: disable=abstract-method
@@ -159,10 +162,35 @@ class AtualizarPerfilSerializer(serializers.ModelSerializer):
         many=True,
         required=False
     )
+    preferencias = serializers.JSONField(required=False)
 
     class Meta:
         model = Usuario
-        fields = ['email', 'id_setores', 'senha_atual', 'nova_senha', 'confirmacao_senha']
+        fields = [
+            'email', 'id_setores', 'preferencias', 'senha_atual',
+            'nova_senha', 'confirmacao_senha',
+        ]
+
+    def validate_preferencias(self, preferencias):
+        if not isinstance(preferencias, dict):
+            raise serializers.ValidationError("As preferências devem ser um objeto.")
+
+        colunas = preferencias.get('colunas_planos')
+        if colunas is not None:
+            if not isinstance(colunas, dict):
+                raise serializers.ValidationError({
+                    "colunas_planos": "As preferências de colunas devem ser um objeto."
+                })
+            colunas_permitidas = {'numero', 'criado_ha', 'unidade'}
+            if set(colunas) - colunas_permitidas:
+                raise serializers.ValidationError({
+                    "colunas_planos": "Uma ou mais colunas são inválidas."
+                })
+            if any(not isinstance(visivel, bool) for visivel in colunas.values()):
+                raise serializers.ValidationError({
+                    "colunas_planos": "A visibilidade das colunas deve ser booleana."
+                })
+        return preferencias
 
     def validate(self, data):
         nova_senha = data.get('nova_senha')
