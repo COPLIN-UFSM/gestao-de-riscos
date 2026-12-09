@@ -145,5 +145,5 @@ Essa consulta permite visualizar os eventos associados ao risco, incluindo quem 
 | `src/riscos/views.py` | Registra os eventos e disponibiliza a consulta do histórico. |
 | `historico_planos` | Armazena os registros dos eventos relacionados aos riscos. |
 
-**Em resumo:** o histórico funciona como um registro de auditoria das atividades realizadas nos riscos e em seus planos de ação, permitindo acompanhar as operações ao longo do tempo.
+**Em resumo:** o histórico funciona como um registro de autoria das atividades realizadas nos riscos e em seus planos de ação, permitindo acompanhar as operações ao longo do tempo.
 **Atualmente está ligado diretamente ao risco**, ou seja, cada risco tem o seu HistóricoPlanos, assim como cada risco tem o seu Monitoramento e o seu PlanosAção.

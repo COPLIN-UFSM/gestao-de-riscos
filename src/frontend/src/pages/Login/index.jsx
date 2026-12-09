@@ -12,7 +12,7 @@ const Login = () => {
   const [senha, setSenha] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { updateUser } = useAuth();
+  const { updateUser, setToken } = useAuth();
   const { showFeedback } = useFeedback();
 
   const handleLogin = async (event) => {
@@ -23,7 +23,7 @@ const Login = () => {
       const response = await api.post('/usuarios/login/', { siape, senha });
       const { token, usuario } = response.data;
 
-      localStorage.setItem('@SIGR:token', token);
+      setToken(token);
       updateUser(usuario);
 
       showFeedback({

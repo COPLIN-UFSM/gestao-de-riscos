@@ -30,6 +30,15 @@ describe('AuthContext', () => {
       const { result } = renderHook(() => useAuth(), { wrapper });
       expect(result.current.user).toBeNull();
     });
+
+    it('recupera usuário da sessão quando manter conectado está desativado', () => {
+      localStorage.setItem('@SIGR:rememberMe', 'false');
+      sessionStorage.setItem('@SIGR:user', JSON.stringify({ id: 3 }));
+
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      expect(result.current.user).toEqual({ id: 3 });
+      expect(result.current.rememberMe).toBe(false);
+    });
   });
 
   describe('updateUser', () => {
@@ -54,6 +63,37 @@ describe('AuthContext', () => {
 
       const salvo = JSON.parse(localStorage.getItem('@SIGR:user'));
       expect(salvo).toEqual(novoUsuario);
+    });
+
+    it('salva usuário e token na sessão quando manter conectado está desativado', () => {
+      const { result } = renderHook(() => useAuth(), { wrapper });
+
+      act(() => {
+        result.current.setRememberMe(false);
+        result.current.setToken('session-token');
+        result.current.updateUser({ id: 4 });
+      });
+
+      expect(sessionStorage.getItem('@SIGR:token')).toBe('session-token');
+      expect(sessionStorage.getItem('@SIGR:user')).toBe('{"id":4}');
+      expect(localStorage.getItem('@SIGR:token')).toBeNull();
+      expect(localStorage.getItem('@SIGR:user')).toBeNull();
+    });
+
+    it('migra token e usuário para localStorage ao habilitar manter conectado', () => {
+      localStorage.setItem('@SIGR:rememberMe', 'false');
+      sessionStorage.setItem('@SIGR:token', 'session-token');
+      sessionStorage.setItem('@SIGR:user', '{"id":5}');
+      const { result } = renderHook(() => useAuth(), { wrapper });
+
+      act(() => {
+        result.current.setRememberMe(true);
+      });
+
+      expect(localStorage.getItem('@SIGR:token')).toBe('session-token');
+      expect(localStorage.getItem('@SIGR:user')).toBe('{"id":5}');
+      expect(sessionStorage.getItem('@SIGR:token')).toBeNull();
+      expect(sessionStorage.getItem('@SIGR:user')).toBeNull();
     });
   });
 

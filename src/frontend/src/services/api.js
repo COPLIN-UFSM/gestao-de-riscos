@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { clearAuthData, getAuthValue } from './authStorage';
 
 const api = axios.create({
   baseURL: `${import.meta.env.BASE_URL}api`,
@@ -29,7 +30,7 @@ api.interceptors.request.use((config) => {
     return config;
   }
 
-  const token = localStorage.getItem('@SIGR:token');
+  const token = getAuthValue('@SIGR:token');
   if (token) {
     config.headers.Authorization = `Token ${token}`;
   }
@@ -40,8 +41,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('@SIGR:token');
-      localStorage.removeItem('@SIGR:user');
+      clearAuthData();
 
       const loginPath = `${import.meta.env.BASE_URL}login`;
       if (!window.location.pathname.startsWith(loginPath)) {

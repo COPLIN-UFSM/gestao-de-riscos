@@ -1,11 +1,19 @@
 import React, { createContext, useCallback, useContext, useState } from 'react';
+import {
+  clearAuthData,
+  getAuthValue,
+  getRememberMe,
+  setAuthValue,
+  updateRememberMe as persistRememberMe,
+} from '../services/authStorage';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const [rememberMe, setRememberMeState] = useState(getRememberMe);
   const [user, setUserState] = useState(() => {
     try {
-      const stored = localStorage.getItem('@SIGR:user');
+      const stored = getAuthValue('@SIGR:user');
       return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
@@ -14,17 +22,25 @@ export function AuthProvider({ children }) {
 
   const updateUser = useCallback((novoUsuario) => {
     setUserState(novoUsuario);
-    localStorage.setItem('@SIGR:user', JSON.stringify(novoUsuario));
+    setAuthValue('@SIGR:user', JSON.stringify(novoUsuario));
+  }, []);
+
+  const setToken = useCallback((token) => {
+    setAuthValue('@SIGR:token', token);
+  }, []);
+
+  const setRememberMe = useCallback((value) => {
+    persistRememberMe(value);
+    setRememberMeState(value);
   }, []);
 
   const logout = useCallback(() => {
     setUserState(null);
-    localStorage.removeItem('@SIGR:token');
-    localStorage.removeItem('@SIGR:user');
+    clearAuthData();
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, updateUser, logout }}>
+    <AuthContext.Provider value={{ user, updateUser, setToken, rememberMe, setRememberMe, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -95,6 +95,29 @@
   gap: 24px 40px;
 }
 
+.remember-session {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: -12px 0 28px;
+}
+
+.remember-session label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #333;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.remember-session input {
+  width: 16px;
+  height: 16px;
+  accent-color: #003470;
+}
+
 .form-group {
   display: flex;
   flex-direction: column;

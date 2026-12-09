@@ -13,9 +13,10 @@ const Perfil = () => {
   const navigate = useNavigate();
   const dropdownRef = useRef(null);
 
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, rememberMe, setRememberMe } = useAuth();
   const safeUser = user || {};
 
+  const [rememberMeForm, setRememberMeForm] = useState(rememberMe);
   const [setoresDisponiveis, setSetoresDisponiveis] = useState([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [buscaSetor, setBuscaSetor] = useState('');
@@ -143,6 +144,7 @@ const Perfil = () => {
 
     try {
       const response = await api.patch('/usuarios/me/', payload);
+      setRememberMe(rememberMeForm);
       showFeedback({
         type: 'success',
         title: 'Perfil atualizado',
@@ -271,6 +273,21 @@ const Perfil = () => {
             <div className="perfil-section-title mt">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{marginRight: '8px'}}><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
               Segurança e Senha
+            </div>
+
+            <div className="remember-session">
+              <label htmlFor="rememberMe">
+                <input
+                  id="rememberMe"
+                  type="checkbox"
+                  checked={rememberMeForm}
+                  onChange={(event) => setRememberMeForm(event.target.checked)}
+                />
+                <span>Manter conectado neste dispositivo</span>
+              </label>
+              <span className="input-caption">
+                Quando desativado, sua sessão será encerrada ao fechar esta aba. Sua senha não é armazenada.
+              </span>
             </div>
 
             <div className="form-grid">
