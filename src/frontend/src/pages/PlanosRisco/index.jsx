@@ -18,6 +18,7 @@ const PlanosRisco = () => {
   const [planos, setPlanos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openDropdownId, setOpenDropdownId] = useState(null);
+  const [animatingFavorites, setAnimatingFavorites] = useState(() => new Set());
   const [dropdownPos, setDropdownPos] = useState(null);
   const [exportingExcel, setExportingExcel] = useState(false);
   const [exportingRelatorio, setExportingRelatorio] = useState(false);
@@ -48,6 +49,7 @@ const PlanosRisco = () => {
     unidade: true,
     ...(safeUser.preferencias?.colunas_planos || {}),
   };
+  const favoritosNoTopo = safeUser.preferencias?.favoritos_no_topo ?? true;
 
   const [search, setSearch] = useState('');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -215,23 +217,63 @@ const PlanosRisco = () => {
 
   async function alternarFavorito(plano) {
     const eraFavorito = plano.favorito;
+    const uuid = plano.uuid;
+    if (!eraFavorito) {
+      setAnimatingFavorites((atuais) => new Set(atuais).add(uuid));
+    }
+
     try {
       await api.request({
         method: eraFavorito ? 'delete' : 'post',
-        url: `/riscos/planos/${plano.uuid}/favorito/`,
+        url: `/riscos/planos/${uuid}/favorito/`,
       });
-      if (currentPage !== 1) {
-        setCurrentPage(1);
-      } else {
-        await carregarPlanos();
-      }
+
+      setPlanos((atuais) => {
+        const atualizados = atuais.map((item) =>
+          item.uuid === uuid ? { ...item, favorito: !eraFavorito } : item
+        );
+        if (filterFavoritos && eraFavorito) {
+          setCount((valor) => Math.max(0, valor - 1));
+          return atualizados.filter((item) => item.uuid !== uuid);
+        }
+        return favoritosNoTopo
+          ? atualizados.sort((a, b) => Number(b.favorito) - Number(a.favorito))
+          : atualizados;
+      });
+
+      window.setTimeout(() => {
+        setAnimatingFavorites((atuais) => {
+          const restantes = new Set(atuais);
+          restantes.delete(uuid);
+          return restantes;
+        });
+        if (currentPage !== 1) {
+          setCurrentPage(1);
+        } else {
+          carregarPlanos();
+        }
+      }, eraFavorito ? 0 : 900);
     } catch (err) {
+      setAnimatingFavorites((atuais) => {
+        const restantes = new Set(atuais);
+        restantes.delete(uuid);
+        return restantes;
+      });
       showFeedback({
         type: 'error',
         title: 'Favorito não atualizado',
         message: getApiErrorMessage(err, 'planos_risco'),
       });
     }
+  }
+
+  function favoritoClassName(plano, mobile = false) {
+    return [
+      'favorite-toggle',
+      mobile ? 'mobile-favorite-toggle' : '',
+      plano.favorito ? 'active' : '',
+      animatingFavorites.has(plano.uuid) ? 'just-favorited' : '',
+    ].filter(Boolean).join(' ');
   }
 
   const totalPages = Math.ceil(count / pageSize);
@@ -501,7 +543,7 @@ const PlanosRisco = () => {
         </section>
 
         <section className="plans-list-container">
-          {loading ? (
+          {loading && planos.length === 0 ? (
             <div className="loading-state">Carregando planos de risco...</div>
           ) : planos.length > 0 ? (
             <>
@@ -515,7 +557,7 @@ const PlanosRisco = () => {
                       {preferenciasColunas.unidade && <th>UNIDADE</th>}
                       <th>CATEGORIA</th>
                       <th>NÍVEL (RESIDUAL)</th>
-                      <th title="Marque como favorito para manter no topo">FAVORITO</th>
+                      <th title={favoritosNoTopo ? 'Riscos favoritos aparecem no topo da tabela' : 'Marque riscos como favoritos'}>FAVORITO</th>
                       <th>TRATAMENTO</th>
                       <th>MONITORAMENTO</th>
                       <th>AÇÕES</th>
@@ -546,7 +588,7 @@ const PlanosRisco = () => {
                           <td>
                             <button
                               type="button"
-                              className={`favorite-toggle ${plano.favorito ? 'active' : ''}`}
+                              className={favoritoClassName(plano)}
                               aria-label={plano.favorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
                               aria-pressed={Boolean(plano.favorito)}
                               title={plano.favorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
@@ -662,7 +704,7 @@ const PlanosRisco = () => {
                         <span><strong>Nivel residual:</strong> {plano.nivel_residual}</span>
                         <button
                           type="button"
-                          className={`favorite-toggle mobile-favorite-toggle ${plano.favorito ? 'active' : ''}`}
+                          className={favoritoClassName(plano, true)}
                           aria-label={plano.favorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
                           aria-pressed={Boolean(plano.favorito)}
                           onClick={() => alternarFavorito(plano)}

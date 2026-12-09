@@ -190,6 +190,11 @@ class AtualizarPerfilSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     "colunas_planos": "A visibilidade das colunas deve ser booleana."
                 })
+        favoritos_no_topo = preferencias.get('favoritos_no_topo')
+        if favoritos_no_topo is not None and not isinstance(favoritos_no_topo, bool):
+            raise serializers.ValidationError({
+                "favoritos_no_topo": "A preferência de ordenação deve ser booleana."
+            })
         return preferencias
 
     def validate(self, data):

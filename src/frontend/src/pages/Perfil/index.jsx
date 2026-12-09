@@ -29,6 +29,9 @@ const Perfil = () => {
     ...DEFAULT_PLAN_COLUMNS,
     ...(safeUser.preferencias?.colunas_planos || {}),
   });
+  const [favoritosNoTopo, setFavoritosNoTopo] = useState(
+    safeUser.preferencias?.favoritos_no_topo ?? true
+  );
   const [setoresDisponiveis, setSetoresDisponiveis] = useState([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [buscaSetor, setBuscaSetor] = useState('');
@@ -67,6 +70,7 @@ const Perfil = () => {
           ...DEFAULT_PLAN_COLUMNS,
           ...(userData.preferencias?.colunas_planos || {}),
         });
+        setFavoritosNoTopo(userData.preferencias?.favoritos_no_topo ?? true);
         
         setFormData(prev => ({
           ...prev,
@@ -162,6 +166,7 @@ const Perfil = () => {
             preferencias: {
               ...(safeUser.preferencias || {}),
               colunas_planos: colunasPlanos,
+              favoritos_no_topo: favoritosNoTopo,
             },
           }),
         ]);
@@ -423,9 +428,24 @@ const Perfil = () => {
                   ))}
                 </div>
 
+                <div className="perfil-section-title favorite-list-title">Ordenação de favoritos</div>
+                <p className="favorite-profile-help">
+                  Escolha se os riscos favoritados devem ficar sempre no topo da tabela.
+                </p>
+                <div className="column-preferences-list">
+                  <label className="column-preference-item">
+                    <input
+                      type="checkbox"
+                      checked={favoritosNoTopo}
+                      onChange={(event) => setFavoritosNoTopo(event.target.checked)}
+                    />
+                    <span>Manter riscos favoritos no topo da tabela</span>
+                  </label>
+                </div>
+
                 <div className="perfil-section-title favorite-list-title">Riscos Favoritos</div>
                 <p className="favorite-profile-help">
-                  Os riscos favoritos aparecem no topo da tabela. Para adicionar um risco, use o ícone de estrela na tabela de Planos de Risco.
+                  Para adicionar ou remover um risco dos favoritos, use o ícone de estrela na tabela de Planos de Risco.
                 </p>
                 {riscosFavoritos.length > 0 ? (
                   <div className="favorite-profile-list">

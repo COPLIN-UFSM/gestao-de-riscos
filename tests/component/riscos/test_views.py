@@ -181,6 +181,35 @@ class TestRiscoViewsPermissions:
         ]
         assert risco_recente.uuid != risco_favorito.uuid
 
+    def test_preferencia_desativa_prioridade_dos_favoritos(self, api_client, infra_risco):
+        usuario = infra_risco["u1"]
+        risco_favorito = infra_risco["risco"]
+        risco_recente = Risco.objects.create(
+            setor=risco_favorito.setor,
+            objetivo=risco_favorito.objetivo,
+            macroprocesso=risco_favorito.macroprocesso,
+            categoria="Operacional",
+            evento="Risco recente",
+            causa="C",
+            consequencia="C",
+            controles_atuais="C",
+            eficacia_controle="Satisfatório",
+            probabilidade=2,
+            impacto=2,
+            prob_residual=1,
+            imp_residual=1,
+        )
+        usuario.preferencias = {"favoritos_no_topo": False}
+        usuario.save(update_fields=["preferencias"])
+        RiscoFavorito.objects.create(usuario=usuario, risco=risco_favorito)
+        api_client.force_authenticate(user=usuario)
+
+        resposta_lista = api_client.get("/api/riscos/planos/?ordenacao=desc")
+
+        assert resposta_lista.status_code == status.HTTP_200_OK
+        assert resposta_lista.data["results"][0]["uuid"] == str(risco_recente.uuid)
+        assert resposta_lista.data["results"][1]["uuid"] == str(risco_favorito.uuid)
+
     def test_perfil_atualiza_lista_de_riscos_favoritos(self, api_client, infra_risco):
         usuario = infra_risco["u1"]
         risco = infra_risco["risco"]

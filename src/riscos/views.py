@@ -103,6 +103,7 @@ class RiscoViewSet(viewsets.ModelViewSet):
         data_inicio = self.request.query_params.get('data_inicio')
         data_fim = self.request.query_params.get('data_fim')
         ordenacao = self.request.query_params.get('ordenacao', 'desc')
+        favoritos_no_topo = self.request.user.preferencias.get('favoritos_no_topo', True)
 
         if setor_id:
             queryset = queryset.filter(setor_id=setor_id)
@@ -158,7 +159,11 @@ class RiscoViewSet(viewsets.ModelViewSet):
 
             queryset = queryset.annotate(
                 _prazo_ordenacao=Subquery(prazo)
-            ).order_by("-_favorito_usuario", "_prazo_ordenacao")
+            )
+            ordenacao_campos = ["_prazo_ordenacao"]
+            if favoritos_no_topo:
+                ordenacao_campos.insert(0, "-_favorito_usuario")
+            queryset = queryset.order_by(*ordenacao_campos)
 
         elif ordenacao == 'prazo_desc':
             prazo = PlanoAcao.all_objects.filter(
@@ -167,13 +172,17 @@ class RiscoViewSet(viewsets.ModelViewSet):
 
             queryset = queryset.annotate(
                 _prazo_ordenacao=Subquery(prazo)
-            ).order_by("-_favorito_usuario", "-_prazo_ordenacao")
+            )
+            ordenacao_campos = ["-_prazo_ordenacao"]
+            if favoritos_no_topo:
+                ordenacao_campos.insert(0, "-_favorito_usuario")
+            queryset = queryset.order_by(*ordenacao_campos)
 
         else:
-            queryset = queryset.order_by(
-                "-_favorito_usuario",
-                ordenacao_map.get(ordenacao, '-id')
-            )
+            ordenacao_campos = [ordenacao_map.get(ordenacao, '-id')]
+            if favoritos_no_topo:
+                ordenacao_campos.insert(0, "-_favorito_usuario")
+            queryset = queryset.order_by(*ordenacao_campos)
 
         return queryset
 
