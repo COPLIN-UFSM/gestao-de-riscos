@@ -546,21 +546,21 @@
   border: 1px solid #fde68a;
 }
 
-/* Indicador de completude */
-.completude-indicator {
+.registro-status {
   display: inline-flex;
-  gap: 4px;
   align-items: center;
+  justify-content: center;
+  vertical-align: middle;
 }
 
-.completude-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
+.registro-status.registrado { color: #15803d; }
+.registro-status.ausente { color: #b62617; }
 
-.completude-dot.ok { background: #22c55e; }
-.completude-dot.vazio { background: #d1d5db; }
+.mobile-registro-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 
 .btn-action.duplicate {
   color: #6366f1;

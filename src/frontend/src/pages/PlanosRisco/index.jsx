@@ -199,13 +199,19 @@ const PlanosRisco = () => {
 
   const canEdit = (plano) => userSetoresIds.includes(plano.setor);
 
-  function CompletudeIndicador({ plano }) {
-    const temAcao = plano.possui_plano_acao;
-    const temMonitoramento = plano.possui_monitoramento;
+  function StatusRegistro({ registrado, tipo }) {
+    const descricao = registrado ? `${tipo} registrado` : `Sem ${tipo.toLowerCase()}`;
     return (
-      <span className="completude-indicator" title={`Tratamento: ${temAcao ? 'sim' : 'não'} | Monitoramento: ${temMonitoramento ? 'sim' : 'não'}`}>
-        <span className={`completude-dot ${temAcao ? 'ok' : 'vazio'}`} />
-        <span className={`completude-dot ${temMonitoramento ? 'ok' : 'vazio'}`} />
+      <span className={`registro-status ${registrado ? 'registrado' : 'ausente'}`} role="img" aria-label={descricao} title={descricao}>
+        {registrado ? (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        ) : (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+          </svg>
+        )}
       </span>
     );
   }
@@ -451,7 +457,8 @@ const PlanosRisco = () => {
                       <th>UNIDADE</th>
                       <th>CATEGORIA</th>
                       <th>NÍVEL (RESIDUAL)</th>
-                      <th title="Tratamento definido | Monitoramento registrado">STATUS</th>
+                      <th>TRATAMENTO</th>
+                      <th>MONITORAMENTO</th>
                       <th>AÇÕES</th>
                     </tr>
                   </thead>
@@ -475,7 +482,8 @@ const PlanosRisco = () => {
                               {plano.nivel_residual}
                             </span>
                           </td>
-                          <td><CompletudeIndicador plano={plano} /></td>
+                          <td><StatusRegistro registrado={plano.possui_plano_acao} tipo="Tratamento" /></td>
+                          <td><StatusRegistro registrado={plano.possui_monitoramento} tipo="Monitoramento" /></td>
                           <td className="col-acoes">
                             <button className="btn-action view" title="Visualizar" onClick={() => navigate(`/planos/${plano.uuid}`)}>
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -575,7 +583,14 @@ const PlanosRisco = () => {
                         <span><strong>Unidade:</strong> {getSetorLabel(plano.setor_detalhes)}</span>
                         <span><strong>Categoria:</strong> {plano.categoria}</span>
                         <span><strong>Nivel residual:</strong> {plano.nivel_residual}</span>
-                        <span><CompletudeIndicador plano={plano} /> <em style={{ fontSize: 12, color: '#64748b' }}>tratamento · monitoramento</em></span>
+                        <span className="mobile-registro-status">
+                          <strong>Tratamento:</strong>
+                          <StatusRegistro registrado={plano.possui_plano_acao} tipo="Tratamento" />
+                        </span>
+                        <span className="mobile-registro-status">
+                          <strong>Monitoramento:</strong>
+                          <StatusRegistro registrado={plano.possui_monitoramento} tipo="Monitoramento" />
+                        </span>
                       </div>
 
                       <div className="plan-mobile-actions">
