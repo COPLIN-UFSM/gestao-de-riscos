@@ -577,7 +577,7 @@ const PlanosRisco = () => {
                       <th>EVENTO DE RISCO</th>
                       {preferenciasColunas.criado_ha && <th>CRIADO HÁ</th>}
                       {preferenciasColunas.unidade && <th>UNIDADE</th>}
-                      {preferenciasColunas.dias_sem_avanco_tratamento && <th>DIAS SEM AVANÇO</th>}
+                      {preferenciasColunas.dias_sem_avanco_tratamento && <th>DIAS SEM TRATAMENTO</th>}
                       <th>CATEGORIA</th>
                       <th>NÍVEL (RESIDUAL)</th>
                       <th title={favoritosNoTopo ? 'Riscos favoritos aparecem no topo da tabela' : 'Marque riscos como favoritos'}>FAVORITO</th>
