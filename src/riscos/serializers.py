@@ -157,6 +157,7 @@ class RiscoSerializer(serializers.ModelSerializer):
     periodo_acao = serializers.SerializerMethodField()
     possui_plano_acao = serializers.SerializerMethodField()
     possui_monitoramento = serializers.SerializerMethodField()
+    favorito = serializers.SerializerMethodField()
 
     class Meta:
         model = Risco
@@ -167,7 +168,7 @@ class RiscoSerializer(serializers.ModelSerializer):
             'causa', 'consequencia', 'controles_atuais', 'eficacia_controle',
             'probabilidade', 'impacto', 'nivel_risco', 'prob_residual',
             'imp_residual', 'nivel_residual',
-            'periodo_acao', 'possui_plano_acao', 'possui_monitoramento',
+            'periodo_acao', 'possui_plano_acao', 'possui_monitoramento', 'favorito',
         ]
 
     @extend_schema_field(
@@ -196,6 +197,10 @@ class RiscoSerializer(serializers.ModelSerializer):
     @extend_schema_field(serializers.BooleanField)
     def get_possui_monitoramento(self, obj):
         return any(True for _ in obj.monitoramentos.all())
+
+    @extend_schema_field(serializers.BooleanField)
+    def get_favorito(self, obj):
+        return getattr(obj, '_favorito_usuario', False)
 
     def validate(self, data):
         processo = data.get('processo', getattr(self.instance, 'processo', None))

@@ -180,6 +180,28 @@ class Risco(SoftDeleteModel):
         return f"Risco {self.id} - {self.setor.label_curto}"
 
 
+class RiscoFavorito(models.Model):
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="riscos_favoritos",
+    )
+    risco = models.ForeignKey(
+        Risco,
+        on_delete=models.CASCADE,
+        related_name="favoritado_por",
+    )
+
+    class Meta:
+        db_table = "riscos_favoritos"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["usuario", "risco"],
+                name="uniq_risco_favorito_usuario",
+            )
+        ]
+
+
 class PlanoAcao(SoftDeleteModel):
     RESPOSTA_CHOICES = [
         ('Mitigar', 'Mitigar'),

@@ -1,8 +1,10 @@
 from collections import defaultdict
 from datetime import date
+from uuid import UUID
 
-from django.utils import timezone
+from django.db import transaction
 from django.db.models import Exists, OuterRef, Q, Subquery
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
@@ -24,6 +26,7 @@ from .models import (
     PlanoAcao,
     Processo,
     Risco,
+    RiscoFavorito,
 )
 from .serializers import (
     ComentarioMonitoramentoSerializer,
@@ -85,7 +88,14 @@ class RiscoViewSet(viewsets.ModelViewSet):
             "objetivo__desafio",
             "macroprocesso",
             "processo",
-        ).prefetch_related("planos_acao", "monitoramentos")
+        ).prefetch_related("planos_acao", "monitoramentos").annotate(
+            _favorito_usuario=Exists(
+                RiscoFavorito.objects.filter(
+                    risco_id=OuterRef("pk"),
+                    usuario=self.request.user,
+                )
+            )
+        )
 
         setor_id = self.request.query_params.get('setor')
         categoria = self.request.query_params.get('categoria')
@@ -96,6 +106,10 @@ class RiscoViewSet(viewsets.ModelViewSet):
 
         if setor_id:
             queryset = queryset.filter(setor_id=setor_id)
+
+        apenas_favoritos = self.request.query_params.get('favoritos') == 'true'
+        if apenas_favoritos:
+            queryset = queryset.filter(_favorito_usuario=True)
 
         if categoria:
             queryset = queryset.filter(categoria=categoria)
@@ -144,7 +158,7 @@ class RiscoViewSet(viewsets.ModelViewSet):
 
             queryset = queryset.annotate(
                 _prazo_ordenacao=Subquery(prazo)
-            ).order_by("_prazo_ordenacao")
+            ).order_by("-_favorito_usuario", "_prazo_ordenacao")
 
         elif ordenacao == 'prazo_desc':
             prazo = PlanoAcao.all_objects.filter(
@@ -153,14 +167,79 @@ class RiscoViewSet(viewsets.ModelViewSet):
 
             queryset = queryset.annotate(
                 _prazo_ordenacao=Subquery(prazo)
-            ).order_by("-_prazo_ordenacao")
+            ).order_by("-_favorito_usuario", "-_prazo_ordenacao")
 
         else:
             queryset = queryset.order_by(
+                "-_favorito_usuario",
                 ordenacao_map.get(ordenacao, '-id')
             )
 
         return queryset
+
+    @action(detail=True, methods=['post', 'delete'], permission_classes=[permissions.IsAuthenticated])
+    def favorito(self, request, uuid=None):
+        risco = self.get_object()
+        if request.method == 'POST':
+            RiscoFavorito.objects.get_or_create(usuario=request.user, risco=risco)
+            favorito = True
+        else:
+            RiscoFavorito.objects.filter(usuario=request.user, risco=risco).delete()
+            favorito = False
+        return Response({"favorito": favorito})
+
+    @action(detail=False, methods=['get', 'put'], url_path='favoritos')
+    def favoritos(self, request):
+        if request.method == 'GET':
+            riscos = Risco.objects.filter(
+                favoritado_por__usuario=request.user
+            ).select_related('setor').order_by('evento')
+            return Response([
+                {
+                    "uuid": str(risco.uuid),
+                    "evento": risco.evento,
+                    "categoria": risco.categoria,
+                    "setor": risco.setor.label_curto,
+                }
+                for risco in riscos
+            ])
+
+        uuids = request.data.get('riscos')
+        if not isinstance(uuids, list) or any(not isinstance(uuid, str) for uuid in uuids):
+            return Response(
+                {"erro": "Envie uma lista de UUIDs de riscos."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            uuid_values = [UUID(value) for value in uuids]
+        except ValueError:
+            return Response(
+                {"erro": "Um ou mais UUIDs informados são inválidos."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if len(uuid_values) != len(set(uuid_values)):
+            return Response(
+                {"erro": "A lista contém riscos duplicados."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        riscos = list(Risco.objects.filter(uuid__in=uuid_values))
+        if len(riscos) != len(uuid_values):
+            return Response(
+                {"erro": "Um ou mais riscos informados não existem."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            RiscoFavorito.objects.filter(usuario=request.user).delete()
+            RiscoFavorito.objects.bulk_create([
+                RiscoFavorito(usuario=request.user, risco=risco)
+                for risco in riscos
+            ])
+
+        return Response({"mensagem": "Favoritos atualizados."})
 
     def _normalize_status(self, status_label):
         normalized = (status_label or "").lower()

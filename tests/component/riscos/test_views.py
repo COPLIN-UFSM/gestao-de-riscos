@@ -8,6 +8,7 @@ from src.riscos.models import (
     ObjetivoPDI,
     PlanoAcao,
     Risco,
+    RiscoFavorito,
 )
 
 
@@ -144,6 +145,58 @@ class TestRiscoViewsPermissions:
         response = api_client.get(url)
         assert response.status_code == status.HTTP_200_OK
         assert len(response.data["results"]) == 0
+
+    def test_usuario_favorita_risco_e_ele_aparece_no_topo(self, api_client, infra_risco):
+        usuario = infra_risco["u1"]
+        risco_favorito = infra_risco["risco"]
+        risco_recente = Risco.objects.create(
+            setor=risco_favorito.setor,
+            objetivo=risco_favorito.objetivo,
+            macroprocesso=risco_favorito.macroprocesso,
+            categoria="Operacional",
+            evento="Risco recente",
+            causa="C",
+            consequencia="C",
+            controles_atuais="C",
+            eficacia_controle="Satisfatório",
+            probabilidade=2,
+            impacto=2,
+            prob_residual=1,
+            imp_residual=1,
+        )
+        api_client.force_authenticate(user=usuario)
+
+        resposta_favoritar = api_client.post(
+            f"/api/riscos/planos/{risco_favorito.uuid}/favorito/"
+        )
+        resposta_lista = api_client.get("/api/riscos/planos/")
+        resposta_filtrada = api_client.get("/api/riscos/planos/?favoritos=true")
+
+        assert resposta_favoritar.status_code == status.HTTP_200_OK
+        assert resposta_favoritar.data["favorito"] is True
+        assert resposta_lista.data["results"][0]["uuid"] == str(risco_favorito.uuid)
+        assert resposta_lista.data["results"][0]["favorito"] is True
+        assert [item["uuid"] for item in resposta_filtrada.data["results"]] == [
+            str(risco_favorito.uuid)
+        ]
+        assert risco_recente.uuid != risco_favorito.uuid
+
+    def test_perfil_atualiza_lista_de_riscos_favoritos(self, api_client, infra_risco):
+        usuario = infra_risco["u1"]
+        risco = infra_risco["risco"]
+        api_client.force_authenticate(user=usuario)
+
+        resposta_salvar = api_client.put(
+            "/api/riscos/planos/favoritos/",
+            {"riscos": [str(risco.uuid)]},
+            format="json",
+        )
+        resposta_perfil = api_client.get("/api/riscos/planos/favoritos/")
+
+        assert resposta_salvar.status_code == status.HTTP_200_OK
+        assert resposta_perfil.status_code == status.HTTP_200_OK
+        assert resposta_perfil.data[0]["uuid"] == str(risco.uuid)
+        assert RiscoFavorito.objects.filter(usuario=usuario, risco=risco).exists()
 
     def test_busca_texto_risco(self, api_client, infra_risco):
         # a busca textual deve localizar o risco por termos simples

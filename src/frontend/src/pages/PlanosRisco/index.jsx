@@ -49,13 +49,14 @@ const PlanosRisco = () => {
   const [filterCategoria, setFilterCategoria] = useState('');
   const [filterDataInicio, setFilterDataInicio] = useState('');
   const [filterDataFim, setFilterDataFim] = useState('');
+  const [filterFavoritos, setFilterFavoritos] = useState(false);
   const [ordenacao, setOrdenacao] = useState('desc');
   const { showFeedback } = useFeedback();
 
   useEffect(() => {
     carregarPlanos();
     carregarEstatisticas();
-  }, [currentPage, filterSetor, filterCategoria, filterDataInicio, filterDataFim, ordenacao]);
+  }, [currentPage, filterSetor, filterCategoria, filterDataInicio, filterDataFim, filterFavoritos, ordenacao]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -104,6 +105,7 @@ const PlanosRisco = () => {
       if (filterCategoria) url += `&categoria=${filterCategoria}`;
       if (filterDataInicio) url += `&data_inicio=${filterDataInicio}`;
       if (filterDataFim) url += `&data_fim=${filterDataFim}`;
+      if (filterFavoritos) url += '&favoritos=true';
       if (search) url += `&search=${encodeURIComponent(search)}`;
 
       const response = await api.get(url);
@@ -135,6 +137,7 @@ const PlanosRisco = () => {
       if (filterCategoria) params.append('categoria', filterCategoria);
       if (filterDataInicio) params.append('data_inicio', filterDataInicio);
       if (filterDataFim) params.append('data_fim', filterDataFim);
+      if (filterFavoritos) params.append('favoritos', 'true');
       if (search) params.append('search', search);
 
       const response = await api.get(`/riscos/planos/exportar-excel/?${params.toString()}`, {
@@ -157,6 +160,7 @@ const PlanosRisco = () => {
       if (filterCategoria) params.append('categoria', filterCategoria);
       if (filterDataInicio) params.append('data_inicio', filterDataInicio);
       if (filterDataFim) params.append('data_fim', filterDataFim);
+      if (filterFavoritos) params.append('favoritos', 'true');
       if (search) params.append('search', search);
 
       const response = await api.get(`/riscos/planos/exportar-relatorio/?${params.toString()}`, {
@@ -185,6 +189,27 @@ const PlanosRisco = () => {
       showFeedback({ type: 'error',       title: 'A duplicação falhou', message: getApiErrorMessage(err, 'planos_risco') });
     } finally {
       setDuplicandoId(null);
+    }
+  }
+
+  async function alternarFavorito(plano) {
+    const eraFavorito = plano.favorito;
+    try {
+      await api.request({
+        method: eraFavorito ? 'delete' : 'post',
+        url: `/riscos/planos/${plano.uuid}/favorito/`,
+      });
+      if (currentPage !== 1) {
+        setCurrentPage(1);
+      } else {
+        await carregarPlanos();
+      }
+    } catch (err) {
+      showFeedback({
+        type: 'error',
+        title: 'Favorito não atualizado',
+        message: getApiErrorMessage(err, 'planos_risco'),
+      });
     }
   }
 
@@ -342,7 +367,18 @@ const PlanosRisco = () => {
           {showAdvancedFilters && (
             <div className="advanced-filters-panel">
               <div className="filters-row">
-                <div className="filter-group">
+              <label className="favorites-filter">
+                <input
+                  type="checkbox"
+                  checked={filterFavoritos}
+                  onChange={(event) => {
+                    setFilterFavoritos(event.target.checked);
+                    setCurrentPage(1);
+                  }}
+                />
+                Mostrar somente favoritos
+              </label>
+              <div className="filter-group">
                   <label>Unidade/Departamento:</label>
                   <div className="setor-dropdown" ref={setorDropdownRef}>
                     <button
@@ -434,6 +470,7 @@ const PlanosRisco = () => {
                   setFilterCategoria('');
                   setFilterDataInicio('');
                   setFilterDataFim('');
+                  setFilterFavoritos(false);
                   setOrdenacao('desc');
                   setSearch('');
                 }}>Limpar Filtros</button>
@@ -457,6 +494,7 @@ const PlanosRisco = () => {
                       <th>UNIDADE</th>
                       <th>CATEGORIA</th>
                       <th>NÍVEL (RESIDUAL)</th>
+                      <th title="Marque como favorito para manter no topo">FAVORITO</th>
                       <th>TRATAMENTO</th>
                       <th>MONITORAMENTO</th>
                       <th>AÇÕES</th>
@@ -481,6 +519,20 @@ const PlanosRisco = () => {
                             <span className={`risk-badge ${getRiskColorClass(plano.nivel_residual)}`}>
                               {plano.nivel_residual}
                             </span>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className={`favorite-toggle ${plano.favorito ? 'active' : ''}`}
+                              aria-label={plano.favorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                              aria-pressed={Boolean(plano.favorito)}
+                              title={plano.favorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                              onClick={() => alternarFavorito(plano)}
+                            >
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill={plano.favorito ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z" />
+                              </svg>
+                            </button>
                           </td>
                           <td><StatusRegistro registrado={plano.possui_plano_acao} tipo="Tratamento" /></td>
                           <td><StatusRegistro registrado={plano.possui_monitoramento} tipo="Monitoramento" /></td>
@@ -583,6 +635,18 @@ const PlanosRisco = () => {
                         <span><strong>Unidade:</strong> {getSetorLabel(plano.setor_detalhes)}</span>
                         <span><strong>Categoria:</strong> {plano.categoria}</span>
                         <span><strong>Nivel residual:</strong> {plano.nivel_residual}</span>
+                        <button
+                          type="button"
+                          className={`favorite-toggle mobile-favorite-toggle ${plano.favorito ? 'active' : ''}`}
+                          aria-label={plano.favorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                          aria-pressed={Boolean(plano.favorito)}
+                          onClick={() => alternarFavorito(plano)}
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill={plano.favorito ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z" />
+                          </svg>
+                          {plano.favorito ? 'Favorito' : 'Favoritar'}
+                        </button>
                         <span className="mobile-registro-status">
                           <strong>Tratamento:</strong>
                           <StatusRegistro registrado={plano.possui_plano_acao} tipo="Tratamento" />
