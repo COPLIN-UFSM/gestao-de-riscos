@@ -323,6 +323,7 @@ class Monitoramento(SoftDeleteModel):
     resultados = models.TextField(db_column="resultados")
     acoes_futuras = models.TextField(db_column="acoes_futuras")
     analise_critica = models.TextField(db_column="analise_critica")
+    avancou_tratamento = models.BooleanField(default=False, db_column="avancou_tratamento")
 
     class Meta:
         db_table = "monitoramentos"

@@ -362,6 +362,43 @@
   display: none;
 }
 
+.page-slide-next {
+  animation: plans-page-slide-in-from-right 1000ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.page-slide-previous {
+  animation: plans-page-slide-in-from-left 1000ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes plans-page-slide-in-from-right {
+  from {
+    opacity: 0.75;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes plans-page-slide-in-from-left {
+  from {
+    opacity: 0.75;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-slide-next,
+  .page-slide-previous {
+    animation-duration: 1ms;
+  }
+}
+
 .plans-table {
   width: 100%;
   border-collapse: collapse;

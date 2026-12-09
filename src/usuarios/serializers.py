@@ -181,7 +181,9 @@ class AtualizarPerfilSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     "colunas_planos": "As preferências de colunas devem ser um objeto."
                 })
-            colunas_permitidas = {'numero', 'criado_ha', 'unidade'}
+            colunas_permitidas = {
+                'numero', 'criado_ha', 'unidade', 'dias_sem_avanco_tratamento'
+            }
             if set(colunas) - colunas_permitidas:
                 raise serializers.ValidationError({
                     "colunas_planos": "Uma ou mais colunas são inválidas."

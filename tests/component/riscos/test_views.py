@@ -436,6 +436,33 @@ class TestRiscoSerializerCamposComputados:
         dados = RiscoSerializer(risco).data
         assert dados["possui_monitoramento"] is False
 
+    def test_serializer_calcula_dias_desde_o_ultimo_avanco_no_tratamento(
+        self, risco_basico
+    ):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from src.riscos.serializers import RiscoSerializer
+
+        hoje = timezone.localdate()
+        Risco.objects.filter(pk=risco_basico.pk).update(
+            criado_em=timezone.now() - timedelta(days=12)
+        )
+        Monitoramento.objects.create(
+            risco=risco_basico,
+            resultados="Avanço identificado",
+            acoes_futuras="Continuar",
+            analise_critica="Evolução positiva",
+            avancou_tratamento=True,
+        )
+        Monitoramento.objects.filter(risco=risco_basico).update(
+            data_verificacao=hoje - timedelta(days=4)
+        )
+        risco = Risco.objects.prefetch_related("monitoramentos").get(pk=risco_basico.pk)
+
+        assert RiscoSerializer(risco).data["dias_sem_avanco_tratamento"] == 4
+
 
 @pytest.mark.django_db
 class TestPlanoAcaoAutoProgresso:
@@ -622,6 +649,7 @@ class TestMonitoramentoViewSet:
                 "resultados": "Resultado novo",
                 "acoes_futuras": "Acao futura nova",
                 "analise_critica": "Analise nova",
+                "avancou_tratamento": True,
             },
             format="json",
         )
@@ -630,6 +658,7 @@ class TestMonitoramentoViewSet:
         assert Monitoramento.objects.filter(risco=risco).exists()
         monitoramento = Monitoramento.objects.get(risco=risco)
         assert monitoramento.criado_por == infra_risco["u1"]
+        assert monitoramento.avancou_tratamento is True
         assert monitoramento.criado_em is not None
         assert monitoramento.atualizado_por is None
         historico = HistoricoPlano.objects.get(monitoramento=monitoramento)

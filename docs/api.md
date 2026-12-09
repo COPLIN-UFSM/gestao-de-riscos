@@ -246,6 +246,8 @@ página e os exemplos da coleção Postman continuam sujeitos a revisão.
   - lista e cria registros de monitoramento;
   - suporta filtro `?risco=<uuid>` para retornar apenas os monitoramentos de um plano especifico;
   - no payload de criacao, o campo `risco` aceita o UUID do risco (nao o ID interno).
+  - aceita `avancou_tratamento` (booleano), que identifica um registro como avanço no tratamento;
+  - a listagem de planos inclui `dias_sem_avanco_tratamento`, calculado desde o último monitoramento marcado como avanço ou, na ausência dele, desde a criação do risco.
 
 - `GET|PATCH|DELETE /api/riscos/monitoramentos/{id}/`
   - detalha, atualiza ou desativa (soft delete) um monitoramento.

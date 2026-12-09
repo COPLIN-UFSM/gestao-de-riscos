@@ -30,6 +30,22 @@ class TestRegistroUsuarioSerializer:
 
 @pytest.mark.django_db
 class TestAtualizarPerfilSerializer:
+    def test_salva_preferencia_de_visibilidade_do_tempo_sem_avanco(self, usuario_gestor):
+        serializer = AtualizarPerfilSerializer(
+            instance=usuario_gestor,
+            data={
+                "preferencias": {
+                    "colunas_planos": {"dias_sem_avanco_tratamento": False}
+                }
+            },
+            partial=True,
+        )
+
+        assert serializer.is_valid(), serializer.errors
+        usuario = serializer.save()
+
+        assert usuario.preferencias["colunas_planos"]["dias_sem_avanco_tratamento"] is False
+
     def test_atualiza_email_e_setores_sem_mudar_senha(self, usuario_gestor, setor_secundario):
         # este cenario cobre uma atualizacao parcial sem troca de senha
         serializer = AtualizarPerfilSerializer(

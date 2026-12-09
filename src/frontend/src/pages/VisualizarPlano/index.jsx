@@ -29,6 +29,7 @@ const VisualizarPlano = () => {
     resultados: '',
     acoes_futuras: '',
     analise_critica: '',
+    avancou_tratamento: false,
   });
   const { showFeedback } = useFeedback();
 
@@ -151,7 +152,12 @@ const VisualizarPlano = () => {
       } else {
         setMonitoramentos(prev => [res.data, ...prev]);
       }
-      setMonitoramentoForm({ resultados: '', acoes_futuras: '', analise_critica: '' });
+      setMonitoramentoForm({
+        resultados: '',
+        acoes_futuras: '',
+        analise_critica: '',
+        avancou_tratamento: false,
+      });
       setMonitoramentoErrors({});
       setEditingMonitoramentoId(null);
       setShowMonitoramentoForm(false);
@@ -174,6 +180,7 @@ const VisualizarPlano = () => {
       resultados: monitoramento.resultados,
       acoes_futuras: monitoramento.acoes_futuras,
       analise_critica: monitoramento.analise_critica,
+      avancou_tratamento: monitoramento.avancou_tratamento,
     });
     setMonitoramentoErrors({});
     setEditingMonitoramentoId(monitoramento.id);
@@ -184,7 +191,12 @@ const VisualizarPlano = () => {
     setShowMonitoramentoForm(false);
     setEditingMonitoramentoId(null);
     setMonitoramentoErrors({});
-    setMonitoramentoForm({ resultados: '', acoes_futuras: '', analise_critica: '' });
+    setMonitoramentoForm({
+      resultados: '',
+      acoes_futuras: '',
+      analise_critica: '',
+      avancou_tratamento: false,
+    });
   }
 
   if (loading) {
@@ -414,7 +426,12 @@ const VisualizarPlano = () => {
                     if (showMonitoramentoForm) {
                       cancelarEdicaoMonitoramento();
                     } else {
-                      setMonitoramentoForm({ resultados: '', acoes_futuras: '', analise_critica: '' });
+                      setMonitoramentoForm({
+                        resultados: '',
+                        acoes_futuras: '',
+                        analise_critica: '',
+                        avancou_tratamento: false,
+                      });
                       setEditingMonitoramentoId(null);
                       setMonitoramentoErrors({});
                       setShowMonitoramentoForm(true);
@@ -480,6 +497,17 @@ const VisualizarPlano = () => {
                   />
                   {monitoramentoErrors.analise_critica && <span className="field-error">{monitoramentoErrors.analise_critica}</span>}
                 </div>
+                <label className="treatment-progress-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={monitoramentoForm.avancou_tratamento}
+                    onChange={(event) => setMonitoramentoForm((atual) => ({
+                      ...atual,
+                      avancou_tratamento: event.target.checked,
+                    }))}
+                  />
+                  <span>Este monitoramento indica avanço no tratamento</span>
+                </label>
                 <div className="monitoramento-form-actions">
                   <button type="button" className="btn-cancel-monitoramento" onClick={cancelarEdicaoMonitoramento}>
                     Cancelar
@@ -522,6 +550,9 @@ const VisualizarPlano = () => {
                         >
                           Editar monitoramento
                         </button>
+                      )}
+                      {m.avancou_tratamento && (
+                        <span className="treatment-progress-badge">Avanço no tratamento</span>
                       )}
                       <div className="monitor-campo">
                         <strong>Resultados</strong>

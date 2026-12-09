@@ -1,3 +1,4 @@
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
@@ -158,6 +159,7 @@ class RiscoSerializer(serializers.ModelSerializer):
     possui_plano_acao = serializers.SerializerMethodField()
     possui_monitoramento = serializers.SerializerMethodField()
     favorito = serializers.SerializerMethodField()
+    dias_sem_avanco_tratamento = serializers.SerializerMethodField()
 
     class Meta:
         model = Risco
@@ -169,6 +171,7 @@ class RiscoSerializer(serializers.ModelSerializer):
             'probabilidade', 'impacto', 'nivel_risco', 'prob_residual',
             'imp_residual', 'nivel_residual',
             'periodo_acao', 'possui_plano_acao', 'possui_monitoramento', 'favorito',
+            'dias_sem_avanco_tratamento',
         ]
 
     @extend_schema_field(
@@ -201,6 +204,18 @@ class RiscoSerializer(serializers.ModelSerializer):
     @extend_schema_field(serializers.BooleanField)
     def get_favorito(self, obj):
         return getattr(obj, '_favorito_usuario', False)
+
+    @extend_schema_field(serializers.IntegerField(min_value=0))
+    def get_dias_sem_avanco_tratamento(self, obj):
+        avancos = [
+            monitoramento.data_verificacao
+            for monitoramento in obj.monitoramentos.all()
+            if monitoramento.avancou_tratamento and monitoramento.data_verificacao
+        ]
+        data_referencia = max(avancos) if avancos else (
+            timezone.localtime(obj.criado_em).date() if obj.criado_em else timezone.localdate()
+        )
+        return max((timezone.localdate() - data_referencia).days, 0)
 
     def validate(self, data):
         processo = data.get('processo', getattr(self.instance, 'processo', None))

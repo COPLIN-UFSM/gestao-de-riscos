@@ -14,6 +14,7 @@ const Perfil = () => {
     numero: true,
     criado_ha: true,
     unidade: true,
+    dias_sem_avanco_tratamento: true,
   };
   const navigate = useNavigate();
   const dropdownRef = useRef(null);
@@ -406,13 +407,14 @@ const Perfil = () => {
               <section className="favorite-profile-section">
                 <div className="perfil-section-title">Colunas da tabela de Planos de Risco</div>
                 <p className="favorite-profile-help">
-                  Desmarque as colunas que deseja ocultar na tabela. Essas informações continuarão disponíveis ao visualizar o plano.
+                  Desmarque as colunas que deseja ocultar na tabela. O tempo sem avanço é contado desde o último monitoramento marcado como avanço; se não houver nenhum, desde a criação do risco.
                 </p>
                 <div className="column-preferences-list">
                   {[
                     ['numero', '#'],
                     ['criado_ha', 'Criado há'],
                     ['unidade', 'Unidade'],
+                    ['dias_sem_avanco_tratamento', 'Tempo sem avanço no tratamento'],
                   ].map(([key, label]) => (
                     <label key={key} className="column-preference-item">
                       <input

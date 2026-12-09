@@ -28,6 +28,8 @@ const PlanosRisco = () => {
   const [setorSearch, setSetorSearch] = useState('');
   const dropdownRef = useRef(null);
   const setorDropdownRef = useRef(null);
+  const paginationDirectionRef = useRef(null);
+  const [pageTransitionDirection, setPageTransitionDirection] = useState('');
 
   const [stats, setStats] = useState({
     total_planos: 0,
@@ -47,6 +49,7 @@ const PlanosRisco = () => {
     numero: true,
     criado_ha: true,
     unidade: true,
+    dias_sem_avanco_tratamento: true,
     ...(safeUser.preferencias?.colunas_planos || {}),
   };
   const favoritosNoTopo = safeUser.preferencias?.favoritos_no_topo ?? true;
@@ -134,7 +137,12 @@ const PlanosRisco = () => {
       const response = await api.get(url);
       setPlanos(response.data.results);
       setCount(response.data.count);
+      if (paginationDirectionRef.current) {
+        setPageTransitionDirection(paginationDirectionRef.current);
+        paginationDirectionRef.current = null;
+      }
     } catch (err) {
+      paginationDirectionRef.current = null;
       console.error('Erro ao carregar planos:', err);
       showFeedback({
         type: 'error',
@@ -150,6 +158,17 @@ const PlanosRisco = () => {
     e.preventDefault();
     setCurrentPage(1);
     carregarPlanos();
+  };
+
+  const changePage = (direction) => {
+    paginationDirectionRef.current = direction;
+    setCurrentPage((page) => page + (direction === 'next' ? 1 : -1));
+  };
+
+  const clearPageTransition = (event) => {
+    if (event.target === event.currentTarget) {
+      setPageTransitionDirection('');
+    }
   };
 
   async function exportarExcel() {
@@ -547,7 +566,10 @@ const PlanosRisco = () => {
             <div className="loading-state">Carregando planos de risco...</div>
           ) : planos.length > 0 ? (
             <>
-              <div className="plans-table-wrapper">
+              <div
+                className={`plans-table-wrapper ${pageTransitionDirection ? `page-slide-${pageTransitionDirection}` : ''}`}
+                onAnimationEnd={clearPageTransition}
+              >
                 <table className="plans-table">
                   <thead>
                     <tr>
@@ -555,6 +577,7 @@ const PlanosRisco = () => {
                       <th>EVENTO DE RISCO</th>
                       {preferenciasColunas.criado_ha && <th>CRIADO HÁ</th>}
                       {preferenciasColunas.unidade && <th>UNIDADE</th>}
+                      {preferenciasColunas.dias_sem_avanco_tratamento && <th>DIAS SEM AVANÇO</th>}
                       <th>CATEGORIA</th>
                       <th>NÍVEL (RESIDUAL)</th>
                       <th title={favoritosNoTopo ? 'Riscos favoritos aparecem no topo da tabela' : 'Marque riscos como favoritos'}>FAVORITO</th>
@@ -579,6 +602,11 @@ const PlanosRisco = () => {
                           </td>
                           {preferenciasColunas.criado_ha && <td>{getTempoDesde(plano.criado_em)}</td>}
                           {preferenciasColunas.unidade && <td>{getSetorLabel(plano.setor_detalhes)}</td>}
+                          {preferenciasColunas.dias_sem_avanco_tratamento && (
+                            <td>
+                              {plano.dias_sem_avanco_tratamento} {plano.dias_sem_avanco_tratamento === 1 ? 'dia' : 'dias'}
+                            </td>
+                          )}
                           <td>{plano.categoria}</td>
                           <td>
                             <span className={`risk-badge ${getRiskColorClass(plano.nivel_residual)}`}>
@@ -678,7 +706,10 @@ const PlanosRisco = () => {
                 </table>
               </div>
 
-              <div className="plans-mobile-list">
+              <div
+                className={`plans-mobile-list ${pageTransitionDirection ? `page-slide-${pageTransitionDirection}` : ''}`}
+                onAnimationEnd={clearPageTransition}
+              >
                 {planos.map((plano, index) => {
                   const alerta = getAlertaPrazo(plano);
                   return (
@@ -700,6 +731,12 @@ const PlanosRisco = () => {
                       <div className="plan-mobile-meta">
                         {preferenciasColunas.criado_ha && <span><strong>Criado:</strong> {getTempoDesde(plano.criado_em)}</span>}
                         {preferenciasColunas.unidade && <span><strong>Unidade:</strong> {getSetorLabel(plano.setor_detalhes)}</span>}
+                        {preferenciasColunas.dias_sem_avanco_tratamento && (
+                          <span>
+                            <strong>Dias sem avanço:</strong>{' '}
+                            {plano.dias_sem_avanco_tratamento} {plano.dias_sem_avanco_tratamento === 1 ? 'dia' : 'dias'}
+                          </span>
+                        )}
                         <span><strong>Categoria:</strong> {plano.categoria}</span>
                         <span><strong>Nivel residual:</strong> {plano.nivel_residual}</span>
                         <button
@@ -787,7 +824,7 @@ const PlanosRisco = () => {
               <div className="pagination">
                 <button
                   disabled={currentPage === 1}
-                  onClick={() => setCurrentPage(prev => prev - 1)}
+                  onClick={() => changePage('previous')}
                   className="page-btn"
                 >
                   Anterior
@@ -795,7 +832,7 @@ const PlanosRisco = () => {
                 <span className="page-info">Página {currentPage} de {totalPages || 1}</span>
                 <button
                   disabled={currentPage === totalPages || totalPages === 0}
-                  onClick={() => setCurrentPage(prev => prev + 1)}
+                  onClick={() => changePage('next')}
                   className="page-btn"
                 >
                   Próxima
