@@ -707,6 +707,9 @@ const EditarPlano = () => {
                 </div>
 
                 <div className="form-actions">
+                  <button type="button" className="btn-back" onClick={() => setEtapa(2)}>
+                    Voltar
+                  </button>
                   <button type="button" className="btn-back" onClick={() => navigate('/planos')}>Cancelar</button>
                   <button type="submit" className="btn-primary" disabled={saving}>
                     {saving ? 'Finalizando...' : 'Finalizar Edição'}
