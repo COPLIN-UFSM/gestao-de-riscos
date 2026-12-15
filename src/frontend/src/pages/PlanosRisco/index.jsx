@@ -23,6 +23,7 @@ const PlanosRisco = () => {
   const [exportingExcel, setExportingExcel] = useState(false);
   const [exportingRelatorio, setExportingRelatorio] = useState(false);
   const [duplicandoId, setDuplicandoId] = useState(null);
+  const [planoAConfirmarDuplicacao, setPlanoAConfirmarDuplicacao] = useState(null);
   const [todosSetores, setTodosSetores] = useState([]);
   const [setorDropdownOpen, setSetorDropdownOpen] = useState(false);
   const [setorSearch, setSetorSearch] = useState('');
@@ -232,6 +233,13 @@ const PlanosRisco = () => {
     } finally {
       setDuplicandoId(null);
     }
+  }
+
+  function confirmarDuplicacao() {
+    if (!planoAConfirmarDuplicacao) return;
+    const plano = planoAConfirmarDuplicacao;
+    setPlanoAConfirmarDuplicacao(null);
+    duplicarPlano(plano);
   }
 
   async function alternarFavorito(plano) {
@@ -662,7 +670,7 @@ const PlanosRisco = () => {
                             <button
                               className="btn-action duplicate"
                               title="Duplicar plano (copia identificação e avaliação)"
-                              onClick={() => duplicarPlano(plano)}
+                              onClick={() => setPlanoAConfirmarDuplicacao(plano)}
                               disabled={duplicandoId === plano.uuid}
                             >
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -809,7 +817,7 @@ const PlanosRisco = () => {
 
                         <button
                           className="btn-action duplicate mobile-action-button"
-                          onClick={() => duplicarPlano(plano)}
+                          onClick={() => setPlanoAConfirmarDuplicacao(plano)}
                           disabled={duplicandoId === plano.uuid}
                         >
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -869,6 +877,51 @@ const PlanosRisco = () => {
           )}
         </section>
       </main>
+
+      {planoAConfirmarDuplicacao && (
+        <div
+          className="duplicar-confirmacao-overlay"
+          onClick={() => setPlanoAConfirmarDuplicacao(null)}
+        >
+          <section
+            className="duplicar-confirmacao-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="duplicar-confirmacao-titulo"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="duplicar-confirmacao-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="8" y="8" width="13" height="13" rx="2"></rect>
+                <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path>
+              </svg>
+            </div>
+            <h2 id="duplicar-confirmacao-titulo">Duplicar plano de risco?</h2>
+            <p>
+              Será criada uma cópia de identificação e avaliação do plano
+              <strong> “{planoAConfirmarDuplicacao.evento}”</strong>.
+              Deseja continuar?
+            </p>
+            <div className="duplicar-confirmacao-acoes">
+              <button
+                type="button"
+                className="duplicar-cancelar"
+                onClick={() => setPlanoAConfirmarDuplicacao(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="duplicar-confirmar"
+                onClick={confirmarDuplicacao}
+                disabled={duplicandoId === planoAConfirmarDuplicacao.uuid}
+              >
+                {duplicandoId === planoAConfirmarDuplicacao.uuid ? 'Duplicando...' : 'Sim, duplicar'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 };

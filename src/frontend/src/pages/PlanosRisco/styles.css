@@ -711,6 +711,129 @@
   color: #075985;
 }
 
+.duplicar-confirmacao-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(3px);
+}
+
+.duplicar-confirmacao-card {
+  width: min(100%, 440px);
+  padding: 30px;
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--border-soft, #e2e8f0);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+  animation: duplicar-card-entrar 180ms ease-out both;
+}
+
+.duplicar-confirmacao-icon {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  color: var(--primary-blue, #003470);
+  background: #eaf2fb;
+}
+
+.duplicar-confirmacao-card h2 {
+  margin: 0 0 10px;
+  color: var(--text-primary, #172033);
+  font-size: 20px;
+}
+
+.duplicar-confirmacao-card p {
+  margin: 0;
+  color: var(--text-secondary, #64748b);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.duplicar-confirmacao-card p strong {
+  color: var(--text-primary, #172033);
+}
+
+.duplicar-confirmacao-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.duplicar-confirmacao-acoes button {
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.duplicar-confirmacao-acoes button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.duplicar-cancelar {
+  color: var(--text-primary, #334155);
+  background: var(--surface-card, #ffffff);
+  border-color: var(--border-soft, #cbd5e1) !important;
+}
+
+.duplicar-cancelar:hover {
+  background: var(--surface-hover, #f1f5f9);
+}
+
+.duplicar-confirmar {
+  color: #ffffff;
+  background: var(--primary-blue, #003470);
+}
+
+.duplicar-confirmar:hover:not(:disabled) {
+  background: #064b91;
+}
+
+.duplicar-confirmar:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+@keyframes duplicar-card-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 520px) {
+  .duplicar-confirmacao-card {
+    padding: 24px 20px;
+  }
+
+  .duplicar-confirmacao-acoes {
+    flex-direction: column-reverse;
+  }
+
+  .duplicar-confirmacao-acoes button {
+    width: 100%;
+  }
+}
+
 .loading-state, .empty-state {
   padding: 60px;
   text-align: center;
