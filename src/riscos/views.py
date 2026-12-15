@@ -563,6 +563,67 @@ class ProcessoViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(nome__icontains=busca)
         return queryset.distinct().order_by("nome")
 
+    @action(detail=True, methods=["post"], url_path="unir")
+    @transaction.atomic
+    def unir(self, request, pk=None):
+        origem = self.get_object()
+        destino_id = request.data.get("destino_id")
+        if not destino_id:
+            return Response(
+                {"erro": "Selecione o processo de destino."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            destino = Processo.objects.select_for_update().get(pk=destino_id)
+        except (Processo.DoesNotExist, TypeError, ValueError):
+            return Response(
+                {"erro": "O processo de destino não foi encontrado."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if origem.pk == destino.pk:
+            return Response(
+                {"erro": "Selecione um processo diferente para receber os riscos."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        riscos_origem = Risco.all_objects.filter(processo=origem)
+        setores_afetados = set(origem.unidades.values_list("id", flat=True))
+        setores_afetados.update(destino.unidades.values_list("id", flat=True))
+        setores_afetados.update(
+            riscos_origem.values_list("setor_id", flat=True).distinct()
+        )
+        if not request.user.is_superuser and not set(
+            request.user.setores.values_list("id", flat=True)
+        ).issuperset(setores_afetados):
+            return Response(
+                {"erro": "Você precisa estar vinculado a todas as unidades afetadas para unir estes processos."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        unidades_origem = list(origem.unidades.all())
+        if unidades_origem:
+            destino.unidades.add(*unidades_origem)
+
+        riscos_para_migrar = list(riscos_origem.select_related("setor"))
+        riscos_migrados = len(riscos_para_migrar)
+        for risco in riscos_para_migrar:
+            HistoricoPlano.objects.create(
+                risco=risco,
+                usuario=request.user,
+                usuario_nome=request.user.nome,
+                descricao=f"Processo migrado de “{origem.nome}” para “{destino.nome}”.",
+            )
+        riscos_origem.update(
+            processo=destino,
+            macroprocesso=destino.macroprocesso,
+        )
+
+        origem.delete()
+        return Response({
+            "riscos_migrados": riscos_migrados,
+            "processo_destino": ProcessoSerializer(destino).data,
+        })
+
 
 class ObjetivoPDIViewSet(viewsets.ModelViewSet):
     queryset = ObjetivoPDI.objects.all()

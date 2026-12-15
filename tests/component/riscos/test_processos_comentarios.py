@@ -4,6 +4,8 @@ from rest_framework import status
 from src.riscos.models import (
     ComentarioMonitoramento,
     ComentarioPlano,
+    HistoricoPlano,
+    Macroprocesso,
     Monitoramento,
     NotificacaoMencao,
     Processo,
@@ -51,6 +53,69 @@ class TestProcessoViewSet:
 
         assert response.status_code == status.HTTP_200_OK
         assert response.data == []
+
+    def test_unir_processos_migra_riscos_e_desativa_origem(
+        self, api_client, usuario_gestor, risco_basico, setor_oficial, macroprocesso_padrao
+    ):
+        macro_destino = Macroprocesso.objects.create(nome="Macroprocesso de destino")
+        origem = Processo.objects.create(
+            nome="Processo de origem",
+            categoria="Operacional",
+            macroprocesso=macroprocesso_padrao,
+        )
+        destino = Processo.objects.create(
+            nome="Processo de destino",
+            categoria="Estratégico",
+            macroprocesso=macro_destino,
+        )
+        origem.unidades.add(setor_oficial)
+        risco_basico.processo = origem
+        risco_basico.save()
+        api_client.force_authenticate(user=usuario_gestor)
+
+        response = api_client.post(
+            f"/api/riscos/processos/{origem.id}/unir/",
+            {"destino_id": destino.id},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        risco_basico.refresh_from_db()
+        origem.refresh_from_db()
+        assert risco_basico.processo == destino
+        assert risco_basico.macroprocesso == macro_destino
+        assert origem.ativo is False
+        assert destino.unidades.filter(pk=setor_oficial.id).exists()
+        assert response.data["riscos_migrados"] == 1
+        assert HistoricoPlano.objects.filter(
+            risco=risco_basico,
+            descricao__contains="Processo migrado",
+        ).exists()
+
+    def test_unir_processos_requer_acesso_a_todas_as_unidades(
+        self, api_client, usuario_gestor, setor_secundario, macroprocesso_padrao
+    ):
+        origem = Processo.objects.create(
+            nome="Processo privado",
+            categoria="Operacional",
+            macroprocesso=macroprocesso_padrao,
+        )
+        destino = Processo.objects.create(
+            nome="Processo público",
+            categoria="Estratégico",
+            macroprocesso=macroprocesso_padrao,
+        )
+        origem.unidades.add(setor_secundario)
+        api_client.force_authenticate(user=usuario_gestor)
+
+        response = api_client.post(
+            f"/api/riscos/processos/{origem.id}/unir/",
+            {"destino_id": destino.id},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert Processo.objects.filter(pk=origem.pk, ativo=True).exists()
 
 
 @pytest.mark.django_db

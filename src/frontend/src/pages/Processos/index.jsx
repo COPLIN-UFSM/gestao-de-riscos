@@ -20,6 +20,9 @@ export default function Processos() {
   const [processos, setProcessos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [processoOrigemUniao, setProcessoOrigemUniao] = useState(null);
+  const [processoDestinoUniao, setProcessoDestinoUniao] = useState('');
+  const [unindoProcessos, setUnindoProcessos] = useState(false);
   const [errors, setErrors] = useState({});
   const [form, setForm] = useState({
     nome: '',
@@ -116,6 +119,40 @@ export default function Processos() {
       });
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function unirProcessos(event) {
+    event.preventDefault();
+    if (!processoOrigemUniao || !processoDestinoUniao) return;
+    setUnindoProcessos(true);
+    try {
+      const response = await api.post(
+        `/riscos/processos/${processoOrigemUniao.id}/unir/`,
+        { destino_id: Number(processoDestinoUniao) }
+      );
+      const processoDestino = response.data.processo_destino;
+      setProcessos((anteriores) =>
+        anteriores
+          .filter((processo) => processo.id !== processoOrigemUniao.id)
+          .map((processo) => processo.id === processoDestino.id ? processoDestino : processo)
+          .sort((a, b) => a.nome.localeCompare(b.nome))
+      );
+      setProcessoOrigemUniao(null);
+      setProcessoDestinoUniao('');
+      showFeedback({
+        type: 'success',
+        title: 'Processos unidos',
+        message: `${response.data.riscos_migrados} risco(s) migrado(s). O processo de origem foi excluído.`,
+      });
+    } catch (err) {
+      showFeedback({
+        type: 'error',
+        title: 'Não foi possível unir os processos',
+        message: getApiErrorMessage(err, 'processos'),
+      });
+    } finally {
+      setUnindoProcessos(false);
     }
   }
 
@@ -234,6 +271,17 @@ export default function Processos() {
                           .map(getSetorLabel)
                           .join(', ') || 'Compartilhado com outras unidades'}
                       </small>
+                      <button
+                        type="button"
+                        className="process-merge-button"
+                        onClick={() => {
+                          setProcessoOrigemUniao(processo);
+                          setProcessoDestinoUniao('');
+                        }}
+                        disabled={unindoProcessos}
+                      >
+                        Unir com outro processo
+                      </button>
                     </div>
                   </article>
                 ))}
@@ -242,6 +290,70 @@ export default function Processos() {
           </section>
         </div>
       </main>
+
+      {processoOrigemUniao && (
+        <div
+          className="process-merge-overlay"
+          onClick={() => {
+            if (!unindoProcessos) {
+              setProcessoOrigemUniao(null);
+              setProcessoDestinoUniao('');
+            }
+          }}
+        >
+          <section
+            className="process-merge-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="process-merge-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="process-merge-title">Unir processos</h2>
+            <p>
+              Os riscos associados a <strong>{processoOrigemUniao.nome}</strong> serão
+              transferidos para o processo escolhido. O processo de origem será excluído.
+            </p>
+            <form onSubmit={unirProcessos}>
+              <label htmlFor="process-merge-destination">Processo que receberá os riscos</label>
+              <select
+                id="process-merge-destination"
+                required
+                value={processoDestinoUniao}
+                onChange={(event) => setProcessoDestinoUniao(event.target.value)}
+              >
+                <option value="">Selecione o processo de destino</option>
+                {processos
+                  .filter((processo) => processo.id !== processoOrigemUniao.id)
+                  .map((processo) => (
+                    <option key={processo.id} value={processo.id}>
+                      {processo.nome} · {processo.macroprocesso_detalhes?.nome}
+                    </option>
+                  ))}
+              </select>
+              <div className="process-merge-actions">
+                <button
+                  type="button"
+                  className="process-merge-cancel"
+                  onClick={() => {
+                    setProcessoOrigemUniao(null);
+                    setProcessoDestinoUniao('');
+                  }}
+                  disabled={unindoProcessos}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="process-merge-confirm"
+                  disabled={unindoProcessos || !processoDestinoUniao}
+                >
+                  {unindoProcessos ? 'Unindo...' : 'Migrar riscos e excluir origem'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

@@ -59,6 +59,116 @@
   gap: 5px;
 }
 
+.process-merge-button {
+  justify-self: start;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid #bfd0e4;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: var(--primary-blue, #003470);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.process-merge-button:hover:not(:disabled) {
+  border-color: var(--primary-blue, #003470);
+  background: #eef6ff;
+}
+
+.process-merge-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.process-merge-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(3px);
+}
+
+.process-merge-card {
+  width: min(100%, 520px);
+  padding: 28px;
+  border: 1px solid var(--border-soft, #e2e8f0);
+  border-radius: 14px;
+  background: var(--surface-card, #ffffff);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+}
+
+.process-merge-card h2 {
+  margin: 0 0 10px;
+  color: var(--text-primary, #172033);
+}
+
+.process-merge-card > p {
+  margin: 0 0 20px;
+  color: var(--text-secondary, #64748b);
+  line-height: 1.55;
+}
+
+.process-merge-card form {
+  display: grid;
+  gap: 10px;
+}
+
+.process-merge-card label {
+  color: var(--text-primary, #334155);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.process-merge-card select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-soft, #cbd5e1);
+  border-radius: 7px;
+  background: var(--surface-card, #ffffff);
+  color: var(--text-primary, #172033);
+}
+
+.process-merge-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.process-merge-actions button {
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.process-merge-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.process-merge-cancel {
+  border-color: var(--border-soft, #cbd5e1) !important;
+  background: var(--surface-card, #ffffff);
+  color: var(--text-primary, #334155);
+}
+
+.process-merge-confirm {
+  background: var(--primary-blue, #003470);
+  color: white;
+}
+
 .process-item span,
 .process-item small {
   color: var(--text-secondary, #64748b);
@@ -86,5 +196,17 @@
 @media (max-width: 560px) {
   .processes-row {
     grid-template-columns: 1fr;
+  }
+
+  .process-merge-card {
+    padding: 22px 18px;
+  }
+
+  .process-merge-actions {
+    flex-direction: column-reverse;
+  }
+
+  .process-merge-actions button {
+    width: 100%;
   }
 }

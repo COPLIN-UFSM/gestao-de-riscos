@@ -2,7 +2,7 @@
   position: fixed;
   top: 20px;
   right: 20px;
-  z-index: 1200;
+  z-index: 13000;
   width: min(380px, calc(100vw - 32px));
   pointer-events: none;
 }
