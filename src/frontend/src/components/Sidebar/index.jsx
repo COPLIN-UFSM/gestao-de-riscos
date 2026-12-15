@@ -1,7 +1,61 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 import './styles.css';
+
+const obterIdNotificacao = (grupo) =>
+  `${grupo.plano_uuid}-${grupo.mencionado_por}-${grupo.ids.join('-')}`;
+
+const NotificacaoToast = ({ grupo, onOpen, onExpire }) => {
+  const [hovered, setHovered] = useState(false);
+  const [saindo, setSaindo] = useState(false);
+  const timeoutPrincipal = useRef(null);
+  const timeoutFade = useRef(null);
+  const onExpireRef = useRef(onExpire);
+
+  useEffect(() => {
+    onExpireRef.current = onExpire;
+  }, [onExpire]);
+
+  useEffect(() => {
+    if (hovered) {
+      if (timeoutPrincipal.current) clearTimeout(timeoutPrincipal.current);
+      if (timeoutFade.current) clearTimeout(timeoutFade.current);
+      return undefined;
+    }
+
+    timeoutPrincipal.current = setTimeout(() => {
+      setSaindo(true);
+      timeoutFade.current = setTimeout(() => onExpireRef.current(), 450);
+    }, 10000);
+
+    return () => {
+      if (timeoutPrincipal.current) clearTimeout(timeoutPrincipal.current);
+      if (timeoutFade.current) clearTimeout(timeoutFade.current);
+    };
+  }, [hovered]);
+
+  return (
+    <button
+      type="button"
+      className={`notificacao-toast${saindo ? ' saindo' : ''}`}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setHovered(true)}
+      onBlur={() => setHovered(false)}
+      onClick={() => onOpen(grupo)}
+    >
+      <span className="notificacao-contador">{grupo.quantidade}</span>
+      <span className="notificacao-texto">
+        comentário{grupo.quantidade === 1 ? '' : 's'} no plano
+        {' '}
+        <strong>{grupo.plano_evento}</strong>
+        {' '}por {grupo.mencionado_por}
+      </span>
+    </button>
+  );
+};
 
 const Sidebar = () => {
   const navigate = useNavigate();
@@ -9,6 +63,8 @@ const Sidebar = () => {
   const { user, logout } = useAuth();
   const safeUser = user || {};
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [notificacoes, setNotificacoes] = useState({ quantidade: 0, grupos: [] });
+  const [notificacoesVisiveis, setNotificacoesVisiveis] = useState([]);
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
@@ -33,6 +89,18 @@ const Sidebar = () => {
     };
   }, [isMobileMenuOpen]);
 
+  useEffect(() => {
+    if (!safeUser.id) return;
+    api.get('/riscos/notificacoes/')
+      .then((res) => {
+        setNotificacoes(res.data);
+        setNotificacoesVisiveis(
+          res.data.grupos.map((grupo) => `${grupo.plano_uuid}-${grupo.mencionado_por}-${grupo.ids.join('-')}`)
+        );
+      })
+      .catch((err) => console.error('Erro ao carregar notificações:', err));
+  }, [safeUser.id]);
+
   const getInitials = (name) => {
     if (!name) return 'GU';
     const parts = name.split(' ');
@@ -50,6 +118,22 @@ const Sidebar = () => {
   const handleNavigate = (path) => {
     navigate(path);
     setIsMobileMenuOpen(false);
+  };
+
+  const abrirNotificacao = async (grupo) => {
+    try {
+      await api.post('/riscos/notificacoes/marcar-lidas/', { ids: grupo.ids });
+      setNotificacoes((atual) => ({
+        quantidade: Math.max(0, atual.quantidade - grupo.quantidade),
+        grupos: atual.grupos.filter((item) => item !== grupo),
+      }));
+      setNotificacoesVisiveis((atuais) =>
+        atuais.filter((id) => id !== obterIdNotificacao(grupo))
+      );
+    } catch (err) {
+      console.error('Erro ao marcar notificação como lida:', err);
+    }
+    navigate(`/planos/${grupo.plano_uuid}#comentarios`);
   };
 
   const semEquipe = !safeUser.is_superuser && Array.isArray(safeUser.setores) && safeUser.setores.length === 0;
@@ -158,6 +242,22 @@ const Sidebar = () => {
 
   return (
     <>
+      {notificacoesVisiveis.length > 0 && (
+        <div className="notificacoes-toast-container" aria-live="polite" aria-label="Notificações de menções">
+          {notificacoes.grupos
+            .filter((grupo) => notificacoesVisiveis.includes(obterIdNotificacao(grupo)))
+            .map((grupo) => (
+              <NotificacaoToast
+                key={obterIdNotificacao(grupo)}
+                grupo={grupo}
+                onOpen={abrirNotificacao}
+                onExpire={() => setNotificacoesVisiveis((atuais) =>
+                  atuais.filter((id) => id !== obterIdNotificacao(grupo))
+                )}
+              />
+            ))}
+        </div>
+      )}
       <button
         type="button"
         className={`mobile-nav-toggle ${isMobileMenuOpen ? 'open' : ''}`}

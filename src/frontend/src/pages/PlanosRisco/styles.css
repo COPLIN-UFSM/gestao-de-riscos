@@ -700,6 +700,17 @@
   cursor: not-allowed;
 }
 
+.btn-action.comentario {
+  color: #0369a1;
+  border-color: #bae6fd;
+}
+
+.btn-action.comentario:hover {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+  color: #075985;
+}
+
 .loading-state, .empty-state {
   padding: 60px;
   text-align: center;

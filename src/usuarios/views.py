@@ -413,6 +413,29 @@ class UsuarioViewSet(viewsets.GenericViewSet):
             )
         return qs
 
+    @action(detail=False, methods=['get'], url_path='do-setor')
+    def do_setor(self, request):
+        setor_id = request.query_params.get('setor')
+        if not setor_id:
+            return Response([], status=status.HTTP_200_OK)
+        usuarios = (
+            Usuario.objects.filter(
+                ativo=True,
+                setores__id=setor_id,
+            )
+            .exclude(id=request.user.id)
+            .distinct()
+            .order_by('nome')
+        )
+        return Response([
+            {
+                'id': usuario.id,
+                'nome': usuario.nome,
+                'siape': usuario.siape,
+            }
+            for usuario in usuarios
+        ])
+
     def list(self, request):
         if not _usuario_eh_superusuario(request.user):
             return Response(

@@ -344,6 +344,15 @@ class ComentarioMonitoramento(models.Model):
         related_name="comentarios_monitoramento",
         db_column="id_usuario",
     )
+    editado_por = models.ForeignKey(
+        "usuarios.Usuario",
+        on_delete=models.PROTECT,
+        related_name="edicoes_comentarios_monitoramento",
+        db_column="id_editado_por",
+        null=True,
+        blank=True,
+    )
+    editado_em = models.DateTimeField(null=True, blank=True, db_column="editado_em")
     comentario = models.TextField(db_column="comentario")
     data_hora = models.DateTimeField(auto_now_add=True, db_column="data_hora")
 
@@ -352,3 +361,92 @@ class ComentarioMonitoramento(models.Model):
         verbose_name = "Comentário de Monitoramento"
         verbose_name_plural = "Comentários de Monitoramento"
         ordering = ["data_hora", "id"]
+
+
+class ComentarioPlano(models.Model):
+    plano = models.ForeignKey(
+        Risco,
+        on_delete=models.CASCADE,
+        related_name="comentarios",
+        db_column="id_plano",
+    )
+    usuario = models.ForeignKey(
+        "usuarios.Usuario",
+        on_delete=models.PROTECT,
+        related_name="comentarios_plano",
+        db_column="id_usuario",
+    )
+    comentario = models.TextField(db_column="comentario")
+    data_hora = models.DateTimeField(auto_now_add=True, db_column="data_hora")
+    editado_por = models.ForeignKey(
+        "usuarios.Usuario",
+        on_delete=models.PROTECT,
+        related_name="edicoes_comentarios_plano",
+        db_column="id_editado_por",
+        null=True,
+        blank=True,
+    )
+    editado_em = models.DateTimeField(null=True, blank=True, db_column="editado_em")
+
+    class Meta:
+        db_table = "comentarios_plano"
+        verbose_name = "Comentário do Plano"
+        verbose_name_plural = "Comentários do Plano"
+        ordering = ["data_hora", "id"]
+
+
+class NotificacaoMencao(models.Model):
+    usuario = models.ForeignKey(
+        "usuarios.Usuario",
+        on_delete=models.CASCADE,
+        related_name="notificacoes_mencoes",
+        db_column="id_usuario",
+    )
+    mencionado_por = models.ForeignKey(
+        "usuarios.Usuario",
+        on_delete=models.CASCADE,
+        related_name="mencoes_realizadas",
+        db_column="id_mencionado_por",
+    )
+    plano = models.ForeignKey(
+        Risco,
+        on_delete=models.CASCADE,
+        related_name="notificacoes_mencoes",
+        db_column="id_plano",
+    )
+    comentario_plano = models.ForeignKey(
+        ComentarioPlano,
+        on_delete=models.CASCADE,
+        related_name="notificacoes",
+        db_column="id_comentario_plano",
+        null=True,
+        blank=True,
+    )
+    comentario_monitoramento = models.ForeignKey(
+        ComentarioMonitoramento,
+        on_delete=models.CASCADE,
+        related_name="notificacoes",
+        db_column="id_comentario_monitoramento",
+        null=True,
+        blank=True,
+    )
+    lida = models.BooleanField(default=False, db_column="lida")
+    criada_em = models.DateTimeField(auto_now_add=True, db_column="criada_em")
+
+    class Meta:
+        db_table = "notificacoes_mencoes"
+        verbose_name = "Notificação de menção"
+        verbose_name_plural = "Notificações de menções"
+        ordering = ["-criada_em", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["usuario", "comentario_plano"],
+                name="uniq_mencao_comentario_plano",
+                condition=models.Q(comentario_plano__isnull=False),
+            ),
+            models.UniqueConstraint(
+                fields=["usuario", "comentario_monitoramento"],
+                name="uniq_mencao_comentario_monitor",
+                condition=models.Q(comentario_monitoramento__isnull=False),
+            ),
+        ]

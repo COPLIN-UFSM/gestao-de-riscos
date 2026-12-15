@@ -18,6 +18,23 @@ const VisualizarPlano = () => {
   const [planoAcao, setPlanoAcao] = useState(null);
   const [monitoramentos, setMonitoramentos] = useState([]);
   const [historico, setHistorico] = useState([]);
+  const [comentariosPlano, setComentariosPlano] = useState([]);
+  const [novoComentarioPlano, setNovoComentarioPlano] = useState('');
+  const [editandoComentarioPlanoId, setEditandoComentarioPlanoId] = useState(null);
+  const [textoEdicaoPlano, setTextoEdicaoPlano] = useState('');
+  const [comentariosMonitoramento, setComentariosMonitoramento] = useState({});
+  const [novoComentarioMonitoramento, setNovoComentarioMonitoramento] = useState({});
+  const [editandoComentarioMonitoramento, setEditandoComentarioMonitoramento] = useState(null);
+  const [textoEdicaoMonitoramento, setTextoEdicaoMonitoramento] = useState('');
+  const [usuariosSetor, setUsuariosSetor] = useState([]);
+  const [consultaMencaoPlano, setConsultaMencaoPlano] = useState('');
+  const [mencionadosPlano, setMencionadosPlano] = useState([]);
+  const [consultaMencaoEdicaoPlano, setConsultaMencaoEdicaoPlano] = useState('');
+  const [mencionadosEdicaoPlano, setMencionadosEdicaoPlano] = useState([]);
+  const [consultasMencaoMonitoramento, setConsultasMencaoMonitoramento] = useState({});
+  const [mencionadosMonitoramento, setMencionadosMonitoramento] = useState({});
+  const [consultaMencaoEdicaoMonitoramento, setConsultaMencaoEdicaoMonitoramento] = useState('');
+  const [mencionadosEdicaoMonitoramento, setMencionadosEdicaoMonitoramento] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState('');
@@ -50,7 +67,8 @@ const VisualizarPlano = () => {
         setPlano(planoRes.data);
         const acoes = acoesRes.data.results || acoesRes.data;
         if (acoes.length > 0) setPlanoAcao(acoes[0]);
-        setMonitoramentos(monitoramentosRes.data.results || monitoramentosRes.data);
+        const monitoramentosCarregados = monitoramentosRes.data.results || monitoramentosRes.data;
+        setMonitoramentos(monitoramentosCarregados);
         setHistorico(historicoRes.data);
       } catch (err) {
         console.error('Erro ao carregar plano:', err);
@@ -63,12 +81,51 @@ const VisualizarPlano = () => {
   }, [uuid]);
 
   useEffect(() => {
-    if (!loading && location.hash === '#monitoramento') {
-      document.getElementById('monitoramento')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    async function carregarComentariosPlano() {
+      try {
+        const res = await api.get(`/riscos/comentarios-plano/?plano=${uuid}`);
+        setComentariosPlano(res.data.results || res.data);
+      } catch (err) {
+        console.error('Erro ao carregar comentários do plano:', err);
+        setComentariosPlano([]);
+      }
+    }
+    if (uuid) carregarComentariosPlano();
+  }, [uuid]);
+
+  useEffect(() => {
+    if (!plano?.setor) return;
+    api.get(`/usuarios/gestores/do-setor/?setor=${plano.setor}`)
+      .then((res) => setUsuariosSetor(res.data))
+      .catch((err) => console.error('Erro ao carregar usuários para menções:', err));
+  }, [plano?.setor]);
+
+  useEffect(() => {
+    async function carregarComentariosMonitoramentos() {
+      if (!monitoramentos.length) {
+        setComentariosMonitoramento({});
+        return;
+      }
+      const resultados = await Promise.all(
+        monitoramentos.map(m => api.get(`/riscos/comentarios-monitoramento/?monitoramento=${m.id}`))
+      );
+      setComentariosMonitoramento(Object.fromEntries(
+        monitoramentos.map((m, index) => [m.id, resultados[index].data.results || resultados[index].data])
+      ));
+    }
+    carregarComentariosMonitoramentos().catch((err) => {
+      console.error('Erro ao carregar comentários dos monitoramentos:', err);
+    });
+  }, [monitoramentos]);
+
+  useEffect(() => {
+    if (!loading && ['#monitoramento', '#comentarios'].includes(location.hash)) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, [loading, location.hash]);
 
   const canEdit = plano && userSetoresIds.includes(plano.setor);
+  const canComment = Boolean(canEdit || safeUser.is_superuser);
 
   const getRiskColorClass = (nivel) => {
     if (nivel >= 20) return 'risk-extremo';
@@ -100,6 +157,75 @@ const VisualizarPlano = () => {
   const formatarDataHora = (data) => (
     data ? new Date(data).toLocaleString('pt-BR') : 'Data indisponível'
   );
+
+  const getIniciais = (nome) => {
+    if (!nome) return 'GU';
+    const partes = String(nome).trim().split(/\s+/).filter(Boolean);
+    if (partes.length >= 2) return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
+    return nome[0].toUpperCase();
+  };
+
+  const atualizarConsultaMencao = (texto, definirConsulta) => {
+    const indice = texto.lastIndexOf('@');
+    if (indice === -1) {
+      definirConsulta('');
+      return;
+    }
+    definirConsulta(texto.slice(indice + 1).trim());
+  };
+
+  const usuariosSugeridos = (consulta) => {
+    const normalizada = consulta.toLowerCase();
+    if (!normalizada) return usuariosSetor.slice(0, 8);
+    return usuariosSetor
+      .filter(usuario => usuario.nome.toLowerCase().includes(normalizada))
+      .slice(0, 8);
+  };
+
+  const selecionarUsuarioPlano = (usuario) => {
+    setNovoComentarioPlano((texto) => {
+      const indice = texto.lastIndexOf('@');
+      return indice >= 0 ? `${texto.slice(0, indice)}@${usuario.nome} ` : texto;
+    });
+    setMencionadosPlano((ids) => ids.includes(usuario.id) ? ids : [...ids, usuario.id]);
+    setConsultaMencaoPlano('');
+  };
+
+  const selecionarUsuarioEdicaoPlano = (usuario) => {
+    setTextoEdicaoPlano((texto) => {
+      const indice = texto.lastIndexOf('@');
+      return indice >= 0 ? `${texto.slice(0, indice)}@${usuario.nome} ` : texto;
+    });
+    setMencionadosEdicaoPlano((ids) => ids.includes(usuario.id) ? ids : [...ids, usuario.id]);
+    setConsultaMencaoEdicaoPlano('');
+  };
+
+  const selecionarUsuarioMonitoramento = (monitoramentoId, usuario) => {
+    setNovoComentarioMonitoramento((state) => {
+      const texto = state[monitoramentoId] || '';
+      const indice = texto.lastIndexOf('@');
+      return {
+        ...state,
+        [monitoramentoId]: indice >= 0 ? `${texto.slice(0, indice)}@${usuario.nome} ` : texto,
+      };
+    });
+    setMencionadosMonitoramento((state) => ({
+      ...state,
+      [monitoramentoId]: (state[monitoramentoId] || []).includes(usuario.id)
+        ? state[monitoramentoId]
+        : [...(state[monitoramentoId] || []), usuario.id],
+    }));
+    setConsultasMencaoMonitoramento((state) => ({ ...state, [monitoramentoId]: '' }));
+  };
+
+  const selecionarUsuarioEdicaoMonitoramento = (usuario) => {
+    setTextoEdicaoMonitoramento((texto) => {
+      const indice = texto.lastIndexOf('@');
+      return indice >= 0 ? `${texto.slice(0, indice)}@${usuario.nome} ` : texto;
+    });
+    setMencionadosEdicaoMonitoramento((ids) => ids.includes(usuario.id) ? ids : [...ids, usuario.id]);
+    setConsultaMencaoEdicaoMonitoramento('');
+  };
 
   async function baixarArquivo(tipo) {
     setExporting(tipo);
@@ -197,6 +323,97 @@ const VisualizarPlano = () => {
       analise_critica: '',
       avancou_tratamento: false,
     });
+  }
+
+  async function adicionarComentarioPlano(e) {
+    e.preventDefault();
+    const texto = novoComentarioPlano.trim();
+    if (!texto) return;
+    try {
+      const res = await api.post('/riscos/comentarios-plano/', {
+        plano: plano.uuid,
+        comentario: texto,
+        mencionados: mencionadosPlano,
+      });
+      setComentariosPlano(prev => [...prev, res.data]);
+      setNovoComentarioPlano('');
+      setMencionadosPlano([]);
+      showFeedback({ type: 'success', title: 'Comentário publicado', message: 'Seu comentário foi adicionado ao plano.' });
+    } catch (err) {
+      showFeedback({ type: 'error', title: 'Não foi possível comentar', message: getApiErrorMessage(err, 'comentario') });
+    }
+  }
+
+  async function salvarEdicaoComentarioPlano(e) {
+    e.preventDefault();
+    const texto = textoEdicaoPlano.trim();
+    if (!texto) return;
+    const mencionadosDoTexto = usuariosSetor
+      .filter((usuario) => texto.includes(`@${usuario.nome}`))
+      .map((usuario) => usuario.id);
+    try {
+      const res = await api.patch(`/riscos/comentarios-plano/${editandoComentarioPlanoId}/`, {
+        comentario: texto,
+        mencionados: mencionadosDoTexto,
+      });
+      setComentariosPlano(prev => prev.map(item => item.id === res.data.id ? res.data : item));
+      setEditandoComentarioPlanoId(null);
+      setTextoEdicaoPlano('');
+      setConsultaMencaoEdicaoPlano('');
+      setMencionadosEdicaoPlano([]);
+    } catch (err) {
+      showFeedback({ type: 'error', title: 'Não foi possível editar', message: getApiErrorMessage(err, 'comentario') });
+    }
+  }
+
+  async function adicionarComentarioMonitoramento(e, monitoramentoId) {
+    e.preventDefault();
+    const texto = String(novoComentarioMonitoramento[monitoramentoId] || '').trim();
+    if (!texto) return;
+    try {
+      const res = await api.post('/riscos/comentarios-monitoramento/', {
+        monitoramento: monitoramentoId,
+        comentario: texto,
+        mencionados: mencionadosMonitoramento[monitoramentoId] || [],
+      });
+      setComentariosMonitoramento(prev => ({
+        ...prev,
+        [monitoramentoId]: [...(prev[monitoramentoId] || []), res.data],
+      }));
+      setNovoComentarioMonitoramento(prev => ({ ...prev, [monitoramentoId]: '' }));
+      setMencionadosMonitoramento(prev => ({ ...prev, [monitoramentoId]: [] }));
+    } catch (err) {
+      showFeedback({ type: 'error', title: 'Não foi possível comentar', message: getApiErrorMessage(err, 'comentario') });
+    }
+  }
+
+  async function salvarEdicaoComentarioMonitoramento(e) {
+    e.preventDefault();
+    const texto = textoEdicaoMonitoramento.trim();
+    if (!texto || !editandoComentarioMonitoramento) return;
+    const mencionadosDoTexto = usuariosSetor
+      .filter((usuario) => texto.includes(`@${usuario.nome}`))
+      .map((usuario) => usuario.id);
+    try {
+      const res = await api.patch(
+        `/riscos/comentarios-monitoramento/${editandoComentarioMonitoramento.id}/`,
+        {
+          comentario: texto,
+          mencionados: mencionadosDoTexto,
+        }
+      );
+      setComentariosMonitoramento(prev => ({
+        ...prev,
+        [editandoComentarioMonitoramento.monitoramento]: (prev[editandoComentarioMonitoramento.monitoramento] || [])
+          .map(item => item.id === res.data.id ? res.data : item),
+      }));
+      setEditandoComentarioMonitoramento(null);
+      setTextoEdicaoMonitoramento('');
+      setConsultaMencaoEdicaoMonitoramento('');
+      setMencionadosEdicaoMonitoramento([]);
+    } catch (err) {
+      showFeedback({ type: 'error', title: 'Não foi possível editar', message: getApiErrorMessage(err, 'comentario') });
+    }
   }
 
   if (loading) {
@@ -414,10 +631,139 @@ const VisualizarPlano = () => {
             )}
           </section>
 
-          {/* Seção 4: Monitoramento */}
-          <section id="monitoramento" className="view-section">
+          {/* Seção 4: Comentários do Plano */}
+          <section id="comentarios" className="view-section">
             <div className="section-header">
               <span className="section-number">04</span>
+              <h3>Comentários do Plano</h3>
+            </div>
+            <div className="comentarios-lista">
+              {comentariosPlano.length === 0 && (
+                <div className="comentarios-vazio">Nenhum comentário publicado neste plano.</div>
+              )}
+              {comentariosPlano.map((comentario) => {
+                const autor = comentario.usuario === safeUser.id;
+                const editando = editandoComentarioPlanoId === comentario.id;
+                return (
+                  <div key={comentario.id} className="comentario-item">
+                    <div className="comentario-cabecalho">
+                      <div className="comentario-autor">
+                        <span className="comentario-avatar" aria-hidden="true">
+                          {getIniciais(comentario.usuario_nome)}
+                        </span>
+                        <strong>{comentario.usuario_nome}</strong>
+                      </div>
+                      <time>{formatarDataHora(comentario.data_hora)}</time>
+                    </div>
+                    {editando ? (
+                      <form className="comentario-edicao" onSubmit={salvarEdicaoComentarioPlano}>
+                        <textarea
+                          rows={3}
+                          value={textoEdicaoPlano}
+                          onChange={(e) => {
+                            setTextoEdicaoPlano(e.target.value);
+                            atualizarConsultaMencao(e.target.value, setConsultaMencaoEdicaoPlano);
+                          }}
+                        />
+                        {consultaMencaoEdicaoPlano !== '' &&
+                          usuariosSugeridos(consultaMencaoEdicaoPlano).length > 0 && (
+                            <div className="mencoes-sugestoes" role="listbox" aria-label="Usuários do setor">
+                              {usuariosSugeridos(consultaMencaoEdicaoPlano).map((usuario) => (
+                                <button
+                                  type="button"
+                                  key={usuario.id}
+                                  onClick={() => selecionarUsuarioEdicaoPlano(usuario)}
+                                >
+                                  <span className="mencao-avatar">{getIniciais(usuario.nome)}</span>
+                                  <span>
+                                    <strong>{usuario.nome}</strong>
+                                    <small>SIAPE {usuario.siape}</small>
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        <div className="comentario-acoes">
+                          <button type="button" onClick={() => {
+                            setEditandoComentarioPlanoId(null);
+                            setConsultaMencaoEdicaoPlano('');
+                            setMencionadosEdicaoPlano([]);
+                          }}>Cancelar</button>
+                          <button type="submit" className="comentario-salvar">Salvar</button>
+                        </div>
+                      </form>
+                    ) : (
+                      <p className="comentario-texto">{comentario.comentario}</p>
+                    )}
+                    {comentario.editado_por_nome && (
+                      <div className="comentario-editado">
+                        Editado por {comentario.editado_por_nome}
+                        {comentario.editado_em && ` em ${formatarDataHora(comentario.editado_em)}`}
+                      </div>
+                    )}
+                    {autor && !editando && (
+                      <button
+                        type="button"
+                        className="comentario-editar"
+                        onClick={() => {
+                          setEditandoComentarioPlanoId(comentario.id);
+                          setTextoEdicaoPlano(comentario.comentario);
+                          setConsultaMencaoEdicaoPlano('');
+                          setMencionadosEdicaoPlano(
+                            usuariosSetor
+                              .filter((usuario) => comentario.comentario.includes(`@${usuario.nome}`))
+                              .map((usuario) => usuario.id)
+                          );
+                        }}
+                      >
+                        Editar comentário
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {canComment ? (
+              <form className="comentario-form" onSubmit={adicionarComentarioPlano}>
+                <textarea
+                  rows={3}
+                  value={novoComentarioPlano}
+                  onChange={(e) => {
+                    setNovoComentarioPlano(e.target.value);
+                    atualizarConsultaMencao(e.target.value, setConsultaMencaoPlano);
+                  }}
+                  placeholder="Escreva um comentário sobre este plano..."
+                />
+                {consultaMencaoPlano !== '' && usuariosSugeridos(consultaMencaoPlano).length > 0 && (
+                  <div className="mencoes-sugestoes" role="listbox" aria-label="Usuários do setor">
+                    {usuariosSugeridos(consultaMencaoPlano).map((usuario) => (
+                      <button
+                        type="button"
+                        key={usuario.id}
+                        onClick={() => selecionarUsuarioPlano(usuario)}
+                      >
+                        <span className="mencao-avatar">{getIniciais(usuario.nome)}</span>
+                        <span>
+                          <strong>{usuario.nome}</strong>
+                          <small>SIAPE {usuario.siape}</small>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <button type="submit" className="comentario-salvar" disabled={!novoComentarioPlano.trim()}>
+                  Publicar comentário
+                </button>
+              </form>
+            ) : (
+              <p className="comentarios-restricao">Somente usuários vinculados ao setor deste plano podem comentar.</p>
+            )}
+          </section>
+
+          {/* Seção 5: Monitoramento */}
+          <section id="monitoramento" className="view-section">
+            <div className="section-header">
+              <span className="section-number">05</span>
               <h3>Acompanhamento (Monitoramento)</h3>
               {canEdit && (
                 <button
@@ -566,6 +912,149 @@ const VisualizarPlano = () => {
                         <strong>Análise crítica</strong>
                         <p>{m.analise_critica}</p>
                       </div>
+                      <div className="monitor-comentarios">
+                        <strong className="monitor-comentarios-titulo">Comentários do monitoramento</strong>
+                        {(comentariosMonitoramento[m.id] || []).map((comentario) => {
+                          const autor = comentario.usuario === safeUser.id;
+                          const editando = editandoComentarioMonitoramento?.id === comentario.id;
+                          return (
+                            <div key={comentario.id} className="comentario-item">
+                              <div className="comentario-cabecalho">
+                                <div className="comentario-autor">
+                                  <span className="comentario-avatar" aria-hidden="true">
+                                    {getIniciais(comentario.usuario_nome)}
+                                  </span>
+                                  <strong>{comentario.usuario_nome}</strong>
+                                </div>
+                                <time>{formatarDataHora(comentario.data_hora)}</time>
+                              </div>
+                              {editando ? (
+                                <form className="comentario-edicao" onSubmit={salvarEdicaoComentarioMonitoramento}>
+                                  <textarea
+                                    rows={3}
+                                    value={textoEdicaoMonitoramento}
+                                    onChange={(e) => {
+                                      setTextoEdicaoMonitoramento(e.target.value);
+                                      atualizarConsultaMencao(
+                                        e.target.value,
+                                        setConsultaMencaoEdicaoMonitoramento
+                                      );
+                                    }}
+                                  />
+                                  {consultaMencaoEdicaoMonitoramento !== '' &&
+                                    usuariosSugeridos(consultaMencaoEdicaoMonitoramento).length > 0 && (
+                                      <div className="mencoes-sugestoes" role="listbox" aria-label="Usuários do setor">
+                                        {usuariosSugeridos(consultaMencaoEdicaoMonitoramento).map((usuario) => (
+                                          <button
+                                            type="button"
+                                            key={usuario.id}
+                                            onClick={() => selecionarUsuarioEdicaoMonitoramento(usuario)}
+                                          >
+                                            <span className="mencao-avatar">{getIniciais(usuario.nome)}</span>
+                                            <span>
+                                              <strong>{usuario.nome}</strong>
+                                              <small>SIAPE {usuario.siape}</small>
+                                            </span>
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  <div className="comentario-acoes">
+                                    <button type="button" onClick={() => {
+                                      setEditandoComentarioMonitoramento(null);
+                                      setConsultaMencaoEdicaoMonitoramento('');
+                                      setMencionadosEdicaoMonitoramento([]);
+                                    }}>Cancelar</button>
+                                    <button type="submit" className="comentario-salvar">Salvar</button>
+                                  </div>
+                                </form>
+                              ) : (
+                                <p className="comentario-texto">{comentario.comentario}</p>
+                              )}
+                              {comentario.editado_por_nome && (
+                                <div className="comentario-editado">
+                                  Editado por {comentario.editado_por_nome}
+                                  {comentario.editado_em && ` em ${formatarDataHora(comentario.editado_em)}`}
+                                </div>
+                              )}
+                              {autor && !editando && (
+                                <button
+                                  type="button"
+                                  className="comentario-editar"
+                                  onClick={() => {
+                                    setEditandoComentarioMonitoramento({
+                                      id: comentario.id,
+                                      monitoramento: m.id,
+                                    });
+                                    setTextoEdicaoMonitoramento(comentario.comentario);
+                                    setConsultaMencaoEdicaoMonitoramento('');
+                                    setMencionadosEdicaoMonitoramento(
+                                      usuariosSetor
+                                        .filter((usuario) => comentario.comentario.includes(`@${usuario.nome}`))
+                                        .map((usuario) => usuario.id)
+                                    );
+                                  }}
+                                >
+                                  Editar comentário
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                        {canComment ? (
+                          <form
+                            className="comentario-form monitor-comentario-form"
+                            onSubmit={(e) => adicionarComentarioMonitoramento(e, m.id)}
+                          >
+                            <textarea
+                              rows={2}
+                              value={novoComentarioMonitoramento[m.id] || ''}
+                              onChange={(e) => {
+                                setNovoComentarioMonitoramento(prev => ({
+                                  ...prev,
+                                  [m.id]: e.target.value,
+                                }));
+                                atualizarConsultaMencao(
+                                  e.target.value,
+                                  (consulta) => setConsultasMencaoMonitoramento(prev => ({
+                                    ...prev,
+                                    [m.id]: consulta,
+                                  }))
+                                );
+                              }}
+                              placeholder="Comentar neste monitoramento..."
+                            />
+                            {consultasMencaoMonitoramento[m.id] !== '' &&
+                              consultasMencaoMonitoramento[m.id] !== undefined &&
+                              usuariosSugeridos(consultasMencaoMonitoramento[m.id]).length > 0 && (
+                              <div className="mencoes-sugestoes" role="listbox" aria-label="Usuários do setor">
+                                {usuariosSugeridos(consultasMencaoMonitoramento[m.id]).map((usuario) => (
+                                  <button
+                                    type="button"
+                                    key={usuario.id}
+                                    onClick={() => selecionarUsuarioMonitoramento(m.id, usuario)}
+                                  >
+                                    <span className="mencao-avatar">{getIniciais(usuario.nome)}</span>
+                                    <span>
+                                      <strong>{usuario.nome}</strong>
+                                      <small>SIAPE {usuario.siape}</small>
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                            <button
+                              type="submit"
+                              className="comentario-salvar"
+                              disabled={!String(novoComentarioMonitoramento[m.id] || '').trim()}
+                            >
+                              Comentar
+                            </button>
+                          </form>
+                        ) : (
+                          <p className="comentarios-restricao">Somente usuários vinculados ao setor podem comentar.</p>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -577,7 +1066,7 @@ const VisualizarPlano = () => {
           {historico.length > 0 && (
             <section className="view-section">
               <div className="section-header">
-                <span className="section-number">05</span>
+                <span className="section-number">06</span>
                 <h3>Histórico de Alterações</h3>
               </div>
               <div className="historico-lista">

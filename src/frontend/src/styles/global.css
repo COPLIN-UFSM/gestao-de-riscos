@@ -1,6 +1,6 @@
 :root {
   --font-family-inter: 'Inter', sans-serif;
-  --primary-blue: rgba(0, 52, 112, 1);
+  --primary-blue: rgb(0 16 32);
   --dark-blue: rgba(1, 50, 106, 1);
   --yellow-bg: rgba(255, 222, 132, 1);
   --text-black: rgba(0, 0, 0, 0.8);

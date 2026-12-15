@@ -3,11 +3,12 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
-from src.usuarios.models import Setor
+from src.usuarios.models import Setor, Usuario
 from src.usuarios.serializers import UnidadeOrganizacionalSerializer
 
 from .models import (
     ComentarioMonitoramento,
+    ComentarioPlano,
     DesafioPDI,
     HistoricoPlano,
     Macroprocesso,
@@ -16,6 +17,7 @@ from .models import (
     PlanoAcao,
     Processo,
     Risco,
+    NotificacaoMencao,
 )
 
 
@@ -317,11 +319,52 @@ class MonitoramentoSerializer(serializers.ModelSerializer):
 
 class ComentarioMonitoramentoSerializer(serializers.ModelSerializer):
     usuario_nome = serializers.CharField(source='usuario.nome', read_only=True)
+    editado_por_nome = serializers.CharField(source='editado_por.nome', read_only=True, allow_null=True)
+    mencionados = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=Usuario.objects.all(),
+        write_only=True,
+        required=False,
+    )
 
     class Meta:
         model = ComentarioMonitoramento
-        fields = ['id', 'monitoramento', 'usuario', 'usuario_nome', 'comentario', 'data_hora']
-        read_only_fields = ['id', 'usuario', 'usuario_nome', 'data_hora']
+        fields = [
+            'id', 'monitoramento', 'usuario', 'usuario_nome', 'comentario', 'data_hora',
+            'editado_por', 'editado_por_nome', 'editado_em',
+            'mencionados',
+        ]
+        read_only_fields = [
+            'id', 'usuario', 'usuario_nome', 'data_hora',
+            'editado_por', 'editado_por_nome', 'editado_em',
+        ]
+
+
+class ComentarioPlanoSerializer(serializers.ModelSerializer):
+    usuario_nome = serializers.CharField(source='usuario.nome', read_only=True)
+    editado_por_nome = serializers.CharField(source='editado_por.nome', read_only=True, allow_null=True)
+    plano = serializers.SlugRelatedField(
+        slug_field='uuid',
+        queryset=Risco.objects.all(),
+    )
+    mencionados = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=Usuario.objects.all(),
+        write_only=True,
+        required=False,
+    )
+
+    class Meta:
+        model = ComentarioPlano
+        fields = [
+            'id', 'plano', 'usuario', 'usuario_nome', 'comentario', 'data_hora',
+            'editado_por', 'editado_por_nome', 'editado_em',
+            'mencionados',
+        ]
+        read_only_fields = [
+            'id', 'usuario', 'usuario_nome', 'data_hora',
+            'editado_por', 'editado_por_nome', 'editado_em',
+        ]
 
 
 class HistoricoPlanoSerializer(serializers.ModelSerializer):

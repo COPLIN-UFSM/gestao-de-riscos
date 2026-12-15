@@ -18,6 +18,7 @@ from .exporters import (
 )
 from .models import (
     ComentarioMonitoramento,
+    ComentarioPlano,
     DesafioPDI,
     HistoricoPlano,
     Macroprocesso,
@@ -27,9 +28,11 @@ from .models import (
     Processo,
     Risco,
     RiscoFavorito,
+    NotificacaoMencao,
 )
 from .serializers import (
     ComentarioMonitoramentoSerializer,
+    ComentarioPlanoSerializer,
     DesafioPDISerializer,
     HistoricoPlanoSerializer,
     MacroprocessoSerializer,
@@ -647,12 +650,126 @@ class MonitoramentoViewSet(viewsets.ModelViewSet):
 
 class PodeGerenciarProprioComentario(permissions.BasePermission):
     def has_object_permission(self, request, view, obj):
-        return request.method in permissions.SAFE_METHODS or obj.usuario_id == request.user.id
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        return obj.usuario_id == request.user.id
+
+
+def usuario_pode_comentar_no_risco(user, risco):
+    if user.is_superuser:
+        return True
+    return user.setores.filter(id=risco.setor_id).exists()
+
+
+def criar_notificacoes_mencoes(comentario, mencionados, autor, plano, tipo):
+    setor_id = plano.setor_id
+    usuarios = {
+        usuario.id: usuario
+        for usuario in mencionados
+        if usuario.id != autor.id
+        and usuario.setores.filter(id=setor_id).exists()
+    }
+    for usuario in usuarios.values():
+        dados = {
+            "usuario": usuario,
+            "mencionado_por": autor,
+            "plano": plano,
+        }
+        if tipo == "plano":
+            dados["comentario_plano"] = comentario
+        else:
+            dados["comentario_monitoramento"] = comentario
+        NotificacaoMencao.objects.get_or_create(
+            usuario=usuario,
+            **(
+                {"comentario_plano": comentario}
+                if tipo == "plano"
+                else {"comentario_monitoramento": comentario}
+            ),
+            defaults=dados,
+        )
+
+
+def reconciliar_notificacoes_mencoes(comentario, mencionados, autor, plano, tipo):
+    setor_id = plano.setor_id
+    usuarios_validos = {
+        usuario.id: usuario
+        for usuario in mencionados
+        if usuario.id != autor.id
+        and usuario.setores.filter(id=setor_id).exists()
+    }
+    if tipo == "plano":
+        notificacoes = NotificacaoMencao.objects.filter(comentario_plano=comentario)
+    else:
+        notificacoes = NotificacaoMencao.objects.filter(comentario_monitoramento=comentario)
+    if usuarios_validos:
+        notificacoes.exclude(usuario_id__in=usuarios_validos.keys()).delete()
+    else:
+        notificacoes.delete()
+    criar_notificacoes_mencoes(
+        comentario=comentario,
+        mencionados=list(usuarios_validos.values()),
+        autor=autor,
+        plano=plano,
+        tipo=tipo,
+    )
+
+
+class ComentarioPlanoViewSet(viewsets.ModelViewSet):
+    queryset = ComentarioPlano.objects.select_related(
+        "plano", "plano__setor", "usuario", "editado_por"
+    )
+    serializer_class = ComentarioPlanoSerializer
+    permission_classes = [permissions.IsAuthenticated, PodeGerenciarProprioComentario]
+    pagination_class = None
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if not self.request.user.is_superuser:
+            queryset = queryset.filter(plano__setor__in=self.request.user.setores.all())
+        plano_uuid = self.request.query_params.get("plano")
+        if plano_uuid:
+            queryset = queryset.filter(plano__uuid=plano_uuid)
+        return queryset.order_by("data_hora", "id")
+
+    def perform_create(self, serializer):
+        mencionados = serializer.validated_data.pop("mencionados", [])
+        plano = serializer.validated_data["plano"]
+        if not usuario_pode_comentar_no_risco(self.request.user, plano):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Você não pertence ao setor deste plano de risco.")
+        comentario = serializer.save(usuario=self.request.user)
+        reconciliar_notificacoes_mencoes(
+            comentario=comentario,
+            mencionados=mencionados,
+            autor=self.request.user,
+            plano=plano,
+            tipo="plano",
+        )
+
+    def perform_update(self, serializer):
+        comentario = serializer.instance
+        if comentario.usuario_id != self.request.user.id:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Somente o autor pode editar este comentário.")
+        mencionados = serializer.validated_data.pop("mencionados", [])
+        comentario = serializer.save(
+            editado_por=self.request.user,
+            editado_em=timezone.now(),
+        )
+        reconciliar_notificacoes_mencoes(
+            comentario=comentario,
+            mencionados=mencionados,
+            autor=self.request.user,
+            plano=comentario.plano,
+            tipo="plano",
+        )
 
 
 class ComentarioMonitoramentoViewSet(viewsets.ModelViewSet):
     queryset = ComentarioMonitoramento.objects.select_related(
-        "monitoramento", "usuario"
+        "monitoramento", "monitoramento__risco", "monitoramento__risco__setor",
+        "usuario", "editado_por",
     )
     serializer_class = ComentarioMonitoramentoSerializer
     permission_classes = [permissions.IsAuthenticated, PodeGerenciarProprioComentario]
@@ -660,10 +777,87 @@ class ComentarioMonitoramentoViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        if not self.request.user.is_superuser:
+            queryset = queryset.filter(
+                monitoramento__risco__setor__in=self.request.user.setores.all()
+            )
         monitoramento_id = self.request.query_params.get("monitoramento")
         if monitoramento_id:
             queryset = queryset.filter(monitoramento_id=monitoramento_id)
         return queryset.order_by("data_hora", "id")
 
     def perform_create(self, serializer):
-        serializer.save(usuario=self.request.user)
+        mencionados = serializer.validated_data.pop("mencionados", [])
+        monitoramento = serializer.validated_data["monitoramento"]
+        if not usuario_pode_comentar_no_risco(self.request.user, monitoramento.risco):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Você não pertence ao setor deste monitoramento.")
+        comentario = serializer.save(usuario=self.request.user)
+        reconciliar_notificacoes_mencoes(
+            comentario=comentario,
+            mencionados=mencionados,
+            autor=self.request.user,
+            plano=monitoramento.risco,
+            tipo="monitoramento",
+        )
+
+    def perform_update(self, serializer):
+        comentario = serializer.instance
+        if comentario.usuario_id != self.request.user.id:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Somente o autor pode editar este comentário.")
+        mencionados = serializer.validated_data.pop("mencionados", [])
+        comentario = serializer.save(
+            editado_por=self.request.user,
+            editado_em=timezone.now(),
+        )
+        reconciliar_notificacoes_mencoes(
+            comentario=comentario,
+            mencionados=mencionados,
+            autor=self.request.user,
+            plano=comentario.monitoramento.risco,
+            tipo="monitoramento",
+        )
+
+
+class NotificacaoMencaoViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = NotificacaoMencao.objects.select_related(
+        "usuario", "mencionado_por", "plano"
+    )
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None
+
+    def get_queryset(self):
+        return super().get_queryset().filter(usuario=self.request.user)
+
+    def list(self, request, *args, **kwargs):
+        notificacoes = self.get_queryset().filter(lida=False).select_related(
+            "plano", "mencionado_por"
+        )
+        grupos = {}
+        for notificacao in notificacoes:
+            chave = (notificacao.plano_id, notificacao.mencionado_por_id)
+            if chave not in grupos:
+                grupos[chave] = {
+                    "plano_uuid": str(notificacao.plano.uuid),
+                    "plano_evento": notificacao.plano.evento,
+                    "mencionado_por": notificacao.mencionado_por.nome,
+                    "quantidade": 0,
+                    "ids": [],
+                }
+            grupos[chave]["quantidade"] += 1
+            grupos[chave]["ids"].append(notificacao.id)
+
+        return Response({
+            "quantidade": sum(grupo["quantidade"] for grupo in grupos.values()),
+            "grupos": list(grupos.values()),
+        })
+
+    @action(detail=False, methods=["post"], url_path="marcar-lidas")
+    def marcar_lidas(self, request):
+        ids = request.data.get("ids")
+        queryset = self.get_queryset().filter(lida=False)
+        if isinstance(ids, list) and ids:
+            queryset = queryset.filter(id__in=ids)
+        queryset.update(lida=True)
+        return Response({"mensagem": "Notificações marcadas como lidas."})
