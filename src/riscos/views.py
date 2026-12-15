@@ -513,7 +513,7 @@ class RiscoViewSet(viewsets.ModelViewSet):
         HistoricoPlano.objects.create(
             risco=novo,
             usuario_nome=request.user.nome,
-            descricao=f"Plano criado como cópia de {original.uuid}",
+            descricao=f"Plano criado como cópia de “{original.evento[:220]}”",
         )
         serializer = self.get_serializer(novo)
         return Response(serializer.data, status=status.HTTP_201_CREATED)

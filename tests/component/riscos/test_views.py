@@ -557,7 +557,9 @@ class TestDuplicarRisco:
         assert response.status_code == status.HTTP_201_CREATED
         novo_uuid = response.data["uuid"]
         novo = Risco.objects.get(uuid=novo_uuid)
-        assert HistoricoPlano.objects.filter(risco=novo).exists()
+        historico = HistoricoPlano.objects.get(risco=novo)
+        assert historico.descricao == f"Plano criado como cópia de “{risco.evento[:220]}”"
+        assert str(risco.uuid) not in historico.descricao
 
     def test_outro_setor_nao_pode_duplicar(self, api_client, infra_risco):
         # usuario de setor diferente não tem permissao de duplicar (ação de escrita)
