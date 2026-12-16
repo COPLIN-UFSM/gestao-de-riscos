@@ -3,8 +3,39 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
+      - dev
 jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgraphviz-dev
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Build documentation with warnings treated as errors
+        run: mkdocs build --strict
+
   docs:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: 'read'  # permite ler o conteúdo do repositório (necessário para clonar o código)
@@ -28,7 +59,7 @@ jobs:
           pip install --requirement requirements.txt
 
       - name: Constrói páginas HTML com MKDocs
-        run: mkdocs build
+        run: mkdocs build --strict
 
       - name: Configura o GitHub Pages
         uses: actions/configure-pages@v3

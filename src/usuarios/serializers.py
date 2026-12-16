@@ -1,9 +1,13 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .models import UnidadeOrganizacional, Usuario
 
 
 class UnidadeOrganizacionalSerializer(serializers.ModelSerializer):
+    label_curto = serializers.CharField(read_only=True)
+    label_completo = serializers.CharField(read_only=True)
+
     class Meta:
         model = UnidadeOrganizacional
         fields = [
@@ -24,6 +28,41 @@ class UnidadeOrganizacionalSerializer(serializers.ModelSerializer):
 # Views e testes antigos importavam "SetorSerializer"; mantido para não quebrar
 # esses imports sem necessidade. Prefira "UnidadeOrganizacionalSerializer" no código novo.
 SetorSerializer = UnidadeOrganizacionalSerializer
+
+
+class LoginRequestSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    siape = serializers.CharField()
+    senha = serializers.CharField(write_only=True)
+
+
+class MensagemSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    mensagem = serializers.CharField()
+
+
+class ErroSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    erro = serializers.SerializerMethodField()
+
+    @extend_schema_field(
+        {
+            "oneOf": [
+                {"type": "string"},
+                {"type": "array", "items": {"type": "string"}},
+            ]
+        }
+    )
+    def get_erro(self, dados):
+        return dados["erro"]
+
+
+class SolicitarRedefinicaoSenhaSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    email = serializers.EmailField()
+
+
+class RedefinirSenhaSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    nova_senha = serializers.CharField(write_only=True)
+    confirmacao_senha = serializers.CharField(write_only=True)
 
 
 class RegistroUsuarioSerializer(serializers.ModelSerializer):
@@ -67,7 +106,20 @@ class UsuarioSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Usuario
-        fields = ['uuid', 'id', 'siape', 'nome', 'email', 'setores', 'is_superuser', 'ativo', 'cargo', 'sem_equipe_desde']
+        fields = [
+            'uuid', 'id', 'siape', 'nome', 'email', 'setores', 'is_superuser',
+            'ativo', 'cargo', 'sem_equipe_desde', 'preferencias',
+        ]
+
+
+class LoginResponseSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    token = serializers.CharField()
+    usuario = UsuarioSerializer()
+
+
+class UsuarioAtualizadoSerializer(serializers.Serializer):  # pylint: disable=abstract-method
+    mensagem = serializers.CharField()
+    usuario = UsuarioSerializer()
 
 
 class AdminEditarUsuarioSerializer(serializers.ModelSerializer):
@@ -110,10 +162,42 @@ class AtualizarPerfilSerializer(serializers.ModelSerializer):
         many=True,
         required=False
     )
+    preferencias = serializers.JSONField(required=False)
 
     class Meta:
         model = Usuario
-        fields = ['email', 'id_setores', 'senha_atual', 'nova_senha', 'confirmacao_senha']
+        fields = [
+            'email', 'id_setores', 'preferencias', 'senha_atual',
+            'nova_senha', 'confirmacao_senha',
+        ]
+
+    def validate_preferencias(self, preferencias):
+        if not isinstance(preferencias, dict):
+            raise serializers.ValidationError("As preferências devem ser um objeto.")
+
+        colunas = preferencias.get('colunas_planos')
+        if colunas is not None:
+            if not isinstance(colunas, dict):
+                raise serializers.ValidationError({
+                    "colunas_planos": "As preferências de colunas devem ser um objeto."
+                })
+            colunas_permitidas = {
+                'numero', 'criado_ha', 'unidade', 'dias_sem_avanco_tratamento'
+            }
+            if set(colunas) - colunas_permitidas:
+                raise serializers.ValidationError({
+                    "colunas_planos": "Uma ou mais colunas são inválidas."
+                })
+            if any(not isinstance(visivel, bool) for visivel in colunas.values()):
+                raise serializers.ValidationError({
+                    "colunas_planos": "A visibilidade das colunas deve ser booleana."
+                })
+        favoritos_no_topo = preferencias.get('favoritos_no_topo')
+        if favoritos_no_topo is not None and not isinstance(favoritos_no_topo, bool):
+            raise serializers.ValidationError({
+                "favoritos_no_topo": "A preferência de ordenação deve ser booleana."
+            })
+        return preferencias
 
     def validate(self, data):
         nova_senha = data.get('nova_senha')

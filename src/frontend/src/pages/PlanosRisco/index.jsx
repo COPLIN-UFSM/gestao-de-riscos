@@ -9,6 +9,7 @@ import api from '../../services/api';
 import { downloadBlob } from '../../utils/downloadFile';
 import { getApiErrorMessage } from '../../utils/getApiErrorMessage';
 import { getSetorLabel } from '../../utils/unidades';
+import { getTempoDesde } from '../../utils/getTempoDesde';
 import { getAlertaPrazo, getRiskColorClass, getRiskLabel } from '../../utils/risco';
 import './styles.css';
 
@@ -17,15 +18,19 @@ const PlanosRisco = () => {
   const [planos, setPlanos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openDropdownId, setOpenDropdownId] = useState(null);
+  const [animatingFavorites, setAnimatingFavorites] = useState(() => new Set());
   const [dropdownPos, setDropdownPos] = useState(null);
   const [exportingExcel, setExportingExcel] = useState(false);
   const [exportingRelatorio, setExportingRelatorio] = useState(false);
   const [duplicandoId, setDuplicandoId] = useState(null);
+  const [planoAConfirmarDuplicacao, setPlanoAConfirmarDuplicacao] = useState(null);
   const [todosSetores, setTodosSetores] = useState([]);
   const [setorDropdownOpen, setSetorDropdownOpen] = useState(false);
   const [setorSearch, setSetorSearch] = useState('');
   const dropdownRef = useRef(null);
   const setorDropdownRef = useRef(null);
+  const paginationDirectionRef = useRef(null);
+  const [pageTransitionDirection, setPageTransitionDirection] = useState('');
 
   const [stats, setStats] = useState({
     total_planos: 0,
@@ -38,24 +43,47 @@ const PlanosRisco = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
 
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const safeUser = user || {};
   const userSetoresIds = safeUser.setores?.map(s => s.id) || [];
-  const primeiroSetor = safeUser.setores?.[0]?.id || '';
+  const preferenciasColunas = {
+    numero: true,
+    criado_ha: true,
+    unidade: true,
+    dias_sem_avanco_tratamento: true,
+    ...(safeUser.preferencias?.colunas_planos || {}),
+  };
+  const favoritosNoTopo = safeUser.preferencias?.favoritos_no_topo ?? true;
 
   const [search, setSearch] = useState('');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-  const [filterSetor, setFilterSetor] = useState(primeiroSetor);
+  const [filterSetor, setFilterSetor] = useState('');
   const [filterCategoria, setFilterCategoria] = useState('');
   const [filterDataInicio, setFilterDataInicio] = useState('');
   const [filterDataFim, setFilterDataFim] = useState('');
+  const [filterFavoritos, setFilterFavoritos] = useState(false);
   const [ordenacao, setOrdenacao] = useState('desc');
   const { showFeedback } = useFeedback();
 
   useEffect(() => {
+    if (safeUser.preferencias) return;
+
+    api.get('/usuarios/me/')
+      .then((response) => updateUser(response.data))
+      .catch((err) => {
+        console.error('Erro ao carregar preferências do usuário:', err);
+        showFeedback({
+          type: 'warning',
+          title: 'Preferências indisponíveis',
+          message: 'Não foi possível carregar as preferências da tabela.',
+        });
+      });
+  }, []);
+
+  useEffect(() => {
     carregarPlanos();
     carregarEstatisticas();
-  }, [currentPage, filterSetor, filterCategoria, filterDataInicio, filterDataFim, ordenacao]);
+  }, [currentPage, filterSetor, filterCategoria, filterDataInicio, filterDataFim, filterFavoritos, ordenacao]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -104,12 +132,18 @@ const PlanosRisco = () => {
       if (filterCategoria) url += `&categoria=${filterCategoria}`;
       if (filterDataInicio) url += `&data_inicio=${filterDataInicio}`;
       if (filterDataFim) url += `&data_fim=${filterDataFim}`;
+      if (filterFavoritos) url += '&favoritos=true';
       if (search) url += `&search=${encodeURIComponent(search)}`;
 
       const response = await api.get(url);
       setPlanos(response.data.results);
       setCount(response.data.count);
+      if (paginationDirectionRef.current) {
+        setPageTransitionDirection(paginationDirectionRef.current);
+        paginationDirectionRef.current = null;
+      }
     } catch (err) {
+      paginationDirectionRef.current = null;
       console.error('Erro ao carregar planos:', err);
       showFeedback({
         type: 'error',
@@ -127,6 +161,17 @@ const PlanosRisco = () => {
     carregarPlanos();
   };
 
+  const changePage = (direction) => {
+    paginationDirectionRef.current = direction;
+    setCurrentPage((page) => page + (direction === 'next' ? 1 : -1));
+  };
+
+  const clearPageTransition = (event) => {
+    if (event.target === event.currentTarget) {
+      setPageTransitionDirection('');
+    }
+  };
+
   async function exportarExcel() {
     setExportingExcel(true);
     try {
@@ -135,6 +180,7 @@ const PlanosRisco = () => {
       if (filterCategoria) params.append('categoria', filterCategoria);
       if (filterDataInicio) params.append('data_inicio', filterDataInicio);
       if (filterDataFim) params.append('data_fim', filterDataFim);
+      if (filterFavoritos) params.append('favoritos', 'true');
       if (search) params.append('search', search);
 
       const response = await api.get(`/riscos/planos/exportar-excel/?${params.toString()}`, {
@@ -157,6 +203,7 @@ const PlanosRisco = () => {
       if (filterCategoria) params.append('categoria', filterCategoria);
       if (filterDataInicio) params.append('data_inicio', filterDataInicio);
       if (filterDataFim) params.append('data_fim', filterDataFim);
+      if (filterFavoritos) params.append('favoritos', 'true');
       if (search) params.append('search', search);
 
       const response = await api.get(`/riscos/planos/exportar-relatorio/?${params.toString()}`, {
@@ -188,6 +235,74 @@ const PlanosRisco = () => {
     }
   }
 
+  function confirmarDuplicacao() {
+    if (!planoAConfirmarDuplicacao) return;
+    const plano = planoAConfirmarDuplicacao;
+    setPlanoAConfirmarDuplicacao(null);
+    duplicarPlano(plano);
+  }
+
+  async function alternarFavorito(plano) {
+    const eraFavorito = plano.favorito;
+    const uuid = plano.uuid;
+    if (!eraFavorito) {
+      setAnimatingFavorites((atuais) => new Set(atuais).add(uuid));
+    }
+
+    try {
+      await api.request({
+        method: eraFavorito ? 'delete' : 'post',
+        url: `/riscos/planos/${uuid}/favorito/`,
+      });
+
+      setPlanos((atuais) => {
+        const atualizados = atuais.map((item) =>
+          item.uuid === uuid ? { ...item, favorito: !eraFavorito } : item
+        );
+        if (filterFavoritos && eraFavorito) {
+          setCount((valor) => Math.max(0, valor - 1));
+          return atualizados.filter((item) => item.uuid !== uuid);
+        }
+        return favoritosNoTopo
+          ? atualizados.sort((a, b) => Number(b.favorito) - Number(a.favorito))
+          : atualizados;
+      });
+
+      window.setTimeout(() => {
+        setAnimatingFavorites((atuais) => {
+          const restantes = new Set(atuais);
+          restantes.delete(uuid);
+          return restantes;
+        });
+        if (currentPage !== 1) {
+          setCurrentPage(1);
+        } else {
+          carregarPlanos();
+        }
+      }, eraFavorito ? 0 : 900);
+    } catch (err) {
+      setAnimatingFavorites((atuais) => {
+        const restantes = new Set(atuais);
+        restantes.delete(uuid);
+        return restantes;
+      });
+      showFeedback({
+        type: 'error',
+        title: 'Favorito não atualizado',
+        message: getApiErrorMessage(err, 'planos_risco'),
+      });
+    }
+  }
+
+  function favoritoClassName(plano, mobile = false) {
+    return [
+      'favorite-toggle',
+      mobile ? 'mobile-favorite-toggle' : '',
+      plano.favorito ? 'active' : '',
+      animatingFavorites.has(plano.uuid) ? 'just-favorited' : '',
+    ].filter(Boolean).join(' ');
+  }
+
   const totalPages = Math.ceil(count / pageSize);
 
   const setoresFiltrados = todosSetores.filter(s =>
@@ -199,13 +314,19 @@ const PlanosRisco = () => {
 
   const canEdit = (plano) => userSetoresIds.includes(plano.setor);
 
-  function CompletudeIndicador({ plano }) {
-    const temAcao = plano.possui_plano_acao;
-    const temMonitoramento = plano.possui_monitoramento;
+  function StatusRegistro({ registrado, tipo }) {
+    const descricao = registrado ? `${tipo} registrado` : `Sem ${tipo.toLowerCase()}`;
     return (
-      <span className="completude-indicator" title={`Tratamento: ${temAcao ? 'sim' : 'não'} | Monitoramento: ${temMonitoramento ? 'sim' : 'não'}`}>
-        <span className={`completude-dot ${temAcao ? 'ok' : 'vazio'}`} />
-        <span className={`completude-dot ${temMonitoramento ? 'ok' : 'vazio'}`} />
+      <span className={`registro-status ${registrado ? 'registrado' : 'ausente'}`} role="img" aria-label={descricao} title={descricao}>
+        {registrado ? (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        ) : (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+          </svg>
+        )}
       </span>
     );
   }
@@ -223,7 +344,7 @@ const PlanosRisco = () => {
 
           <div className="header-actions">
             <button
-              className="export-button"
+              className="btn-export-file pdf"
               title="Relatório gerencial em PDF"
               onClick={exportarRelatorio}
               disabled={exportingRelatorio}
@@ -235,7 +356,7 @@ const PlanosRisco = () => {
               {exportingRelatorio ? 'Gerando...' : 'Relatório'}
             </button>
             <button
-              className="export-button excel"
+              className="btn-export-file excel"
               title="Exportar planos filtrados para Excel"
               onClick={exportarExcel}
               disabled={exportingExcel}
@@ -253,6 +374,9 @@ const PlanosRisco = () => {
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
               Novo Plano
+            </button>
+            <button className="export-button" onClick={() => navigate('/processos')}>
+              Processos
             </button>
             <ThemeToggle compact />
           </div>
@@ -333,7 +457,7 @@ const PlanosRisco = () => {
           {showAdvancedFilters && (
             <div className="advanced-filters-panel">
               <div className="filters-row">
-                <div className="filter-group">
+              <div className="filter-group">
                   <label>Unidade/Departamento:</label>
                   <div className="setor-dropdown" ref={setorDropdownRef}>
                     <button
@@ -409,6 +533,17 @@ const PlanosRisco = () => {
                     <option value="prazo_desc">Prazo (mais distante)</option>
                   </select>
                 </div>
+                <label className="favorites-filter" data-tour="favorites-filter">
+                <input
+                  type="checkbox"
+                  checked={filterFavoritos}
+                  onChange={(event) => {
+                    setFilterFavoritos(event.target.checked);
+                    setCurrentPage(1);
+                  }}
+                />
+                Mostrar somente favoritos
+                </label>
               </div>
 
               <div className="filters-row">
@@ -421,10 +556,11 @@ const PlanosRisco = () => {
                   <input type="date" value={filterDataFim} onChange={(e) => setFilterDataFim(e.target.value)} />
                 </div>
                 <button className="btn-clear-filters" onClick={() => {
-                  setFilterSetor(primeiroSetor);
+                  setFilterSetor('');
                   setFilterCategoria('');
                   setFilterDataInicio('');
                   setFilterDataFim('');
+                  setFilterFavoritos(false);
                   setOrdenacao('desc');
                   setSearch('');
                 }}>Limpar Filtros</button>
@@ -434,20 +570,27 @@ const PlanosRisco = () => {
         </section>
 
         <section className="plans-list-container">
-          {loading ? (
+          {loading && planos.length === 0 ? (
             <div className="loading-state">Carregando planos de risco...</div>
           ) : planos.length > 0 ? (
             <>
-              <div className="plans-table-wrapper">
+              <div
+                className={`plans-table-wrapper ${pageTransitionDirection ? `page-slide-${pageTransitionDirection}` : ''}`}
+                onAnimationEnd={clearPageTransition}
+              >
                 <table className="plans-table">
                   <thead>
                     <tr>
-                      <th>#</th>
+                      {preferenciasColunas.numero && <th>#</th>}
                       <th>EVENTO DE RISCO</th>
-                      <th>UNIDADE</th>
+                      {preferenciasColunas.criado_ha && <th>CRIADO HÁ</th>}
+                      {preferenciasColunas.unidade && <th>UNIDADE</th>}
+                      {preferenciasColunas.dias_sem_avanco_tratamento && <th>DIAS SEM TRATAMENTO</th>}
                       <th>CATEGORIA</th>
                       <th>NÍVEL (RESIDUAL)</th>
-                      <th title="Tratamento definido | Monitoramento registrado">STATUS</th>
+                      <th title={favoritosNoTopo ? 'Riscos favoritos aparecem no topo da tabela' : 'Marque riscos como favoritos'}>FAVORITO</th>
+                      <th>TRATAMENTO</th>
+                      <th>MONITORAMENTO</th>
                       <th>AÇÕES</th>
                     </tr>
                   </thead>
@@ -456,21 +599,45 @@ const PlanosRisco = () => {
                       const alerta = getAlertaPrazo(plano);
                       return (
                         <tr key={plano.uuid}>
-                          <td>#{(currentPage - 1) * pageSize + index + 1}</td>
+                          {preferenciasColunas.numero && (
+                            <td>#{(currentPage - 1) * pageSize + index + 1}</td>
+                          )}
                           <td className="col-evento" title={plano.evento}>
                             {plano.evento}
                             {alerta && (
                               <span className={`prazo-badge ${alerta.tipo}`}>{alerta.texto}</span>
                             )}
                           </td>
-                          <td>{getSetorLabel(plano.setor_detalhes)}</td>
+                          {preferenciasColunas.criado_ha && <td>{getTempoDesde(plano.criado_em)}</td>}
+                          {preferenciasColunas.unidade && <td>{getSetorLabel(plano.setor_detalhes)}</td>}
+                          {preferenciasColunas.dias_sem_avanco_tratamento && (
+                            <td>
+                              {plano.dias_sem_avanco_tratamento} {plano.dias_sem_avanco_tratamento === 1 ? 'dia' : 'dias'}
+                            </td>
+                          )}
                           <td>{plano.categoria}</td>
                           <td>
                             <span className={`risk-badge ${getRiskColorClass(plano.nivel_residual)}`}>
                               {plano.nivel_residual}
                             </span>
                           </td>
-                          <td><CompletudeIndicador plano={plano} /></td>
+                          <td>
+                            <button
+                              type="button"
+                              className={favoritoClassName(plano)}
+                              data-tour={index === 0 ? 'favorite-star' : undefined}
+                              aria-label={plano.favorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                              aria-pressed={Boolean(plano.favorito)}
+                              title={plano.favorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                              onClick={() => alternarFavorito(plano)}
+                            >
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill={plano.favorito ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z" />
+                              </svg>
+                            </button>
+                          </td>
+                          <td><StatusRegistro registrado={plano.possui_plano_acao} tipo="Tratamento" /></td>
+                          <td><StatusRegistro registrado={plano.possui_monitoramento} tipo="Monitoramento" /></td>
                           <td className="col-acoes">
                             <button className="btn-action view" title="Visualizar" onClick={() => navigate(`/planos/${plano.uuid}`)}>
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -479,9 +646,31 @@ const PlanosRisco = () => {
                               </svg>
                             </button>
                             <button
+                              className="btn-action comentario"
+                              title="Comentários do plano"
+                              aria-label="Comentários do plano"
+                              onClick={() => navigate(`/planos/${plano.uuid}#comentarios`)}
+                            >
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"></path>
+                              </svg>
+                            </button>
+                            <button
+                              className="btn-action monitoramento"
+                              data-tour="monitor-shortcut"
+                              title="Ir para monitoramento"
+                              aria-label="Ir para monitoramento"
+                              onClick={() => navigate(`/planos/${plano.uuid}#monitoramento`)}
+                            >
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M3 3v18h18"></path>
+                                <path d="m19 9-5 5-4-4-5 5"></path>
+                              </svg>
+                            </button>
+                            <button
                               className="btn-action duplicate"
                               title="Duplicar plano (copia identificação e avaliação)"
-                              onClick={() => duplicarPlano(plano)}
+                              onClick={() => setPlanoAConfirmarDuplicacao(plano)}
                               disabled={duplicandoId === plano.uuid}
                             >
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -537,13 +726,18 @@ const PlanosRisco = () => {
                 </table>
               </div>
 
-              <div className="plans-mobile-list">
+              <div
+                className={`plans-mobile-list ${pageTransitionDirection ? `page-slide-${pageTransitionDirection}` : ''}`}
+                onAnimationEnd={clearPageTransition}
+              >
                 {planos.map((plano, index) => {
                   const alerta = getAlertaPrazo(plano);
                   return (
                     <article key={`mobile-${plano.uuid}`} className="plan-mobile-card">
                       <div className="plan-mobile-top">
-                        <span className="plan-mobile-id">#{(currentPage - 1) * pageSize + index + 1}</span>
+                        {preferenciasColunas.numero && (
+                          <span className="plan-mobile-id">#{(currentPage - 1) * pageSize + index + 1}</span>
+                        )}
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                           {alerta && <span className={`prazo-badge ${alerta.tipo}`}>{alerta.texto}</span>}
                           <span className={`risk-badge ${getRiskColorClass(plano.nivel_residual)}`}>
@@ -555,10 +749,37 @@ const PlanosRisco = () => {
                       <h3>{plano.evento}</h3>
 
                       <div className="plan-mobile-meta">
-                        <span><strong>Unidade:</strong> {getSetorLabel(plano.setor_detalhes)}</span>
+                        {preferenciasColunas.criado_ha && <span><strong>Criado:</strong> {getTempoDesde(plano.criado_em)}</span>}
+                        {preferenciasColunas.unidade && <span><strong>Unidade:</strong> {getSetorLabel(plano.setor_detalhes)}</span>}
+                        {preferenciasColunas.dias_sem_avanco_tratamento && (
+                          <span>
+                            <strong>Dias sem avanço:</strong>{' '}
+                            {plano.dias_sem_avanco_tratamento} {plano.dias_sem_avanco_tratamento === 1 ? 'dia' : 'dias'}
+                          </span>
+                        )}
                         <span><strong>Categoria:</strong> {plano.categoria}</span>
                         <span><strong>Nivel residual:</strong> {plano.nivel_residual}</span>
-                        <span><CompletudeIndicador plano={plano} /> <em style={{ fontSize: 12, color: '#64748b' }}>tratamento · monitoramento</em></span>
+                        <button
+                          type="button"
+                          className={favoritoClassName(plano, true)}
+                          data-tour={index === 0 ? 'favorite-star' : undefined}
+                          aria-label={plano.favorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                          aria-pressed={Boolean(plano.favorito)}
+                          onClick={() => alternarFavorito(plano)}
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill={plano.favorito ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z" />
+                          </svg>
+                          {plano.favorito ? 'Favorito' : 'Favoritar'}
+                        </button>
+                        <span className="mobile-registro-status">
+                          <strong>Tratamento:</strong>
+                          <StatusRegistro registrado={plano.possui_plano_acao} tipo="Tratamento" />
+                        </span>
+                        <span className="mobile-registro-status">
+                          <strong>Monitoramento:</strong>
+                          <StatusRegistro registrado={plano.possui_monitoramento} tipo="Monitoramento" />
+                        </span>
                       </div>
 
                       <div className="plan-mobile-actions">
@@ -571,8 +792,32 @@ const PlanosRisco = () => {
                         </button>
 
                         <button
+                          className="btn-action comentario mobile-action-button"
+                          title="Comentários do plano"
+                          onClick={() => navigate(`/planos/${plano.uuid}#comentarios`)}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"></path>
+                          </svg>
+                          Comentários
+                        </button>
+
+                        <button
+                          className="btn-action monitoramento mobile-action-button"
+                          data-tour="monitor-shortcut"
+                          title="Ir para monitoramento"
+                          onClick={() => navigate(`/planos/${plano.uuid}#monitoramento`)}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M3 3v18h18"></path>
+                            <path d="m19 9-5 5-4-4-5 5"></path>
+                          </svg>
+                          Monitoramento
+                        </button>
+
+                        <button
                           className="btn-action duplicate mobile-action-button"
-                          onClick={() => duplicarPlano(plano)}
+                          onClick={() => setPlanoAConfirmarDuplicacao(plano)}
                           disabled={duplicandoId === plano.uuid}
                         >
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -612,7 +857,7 @@ const PlanosRisco = () => {
               <div className="pagination">
                 <button
                   disabled={currentPage === 1}
-                  onClick={() => setCurrentPage(prev => prev - 1)}
+                  onClick={() => changePage('previous')}
                   className="page-btn"
                 >
                   Anterior
@@ -620,7 +865,7 @@ const PlanosRisco = () => {
                 <span className="page-info">Página {currentPage} de {totalPages || 1}</span>
                 <button
                   disabled={currentPage === totalPages || totalPages === 0}
-                  onClick={() => setCurrentPage(prev => prev + 1)}
+                  onClick={() => changePage('next')}
                   className="page-btn"
                 >
                   Próxima
@@ -632,6 +877,51 @@ const PlanosRisco = () => {
           )}
         </section>
       </main>
+
+      {planoAConfirmarDuplicacao && (
+        <div
+          className="duplicar-confirmacao-overlay"
+          onClick={() => setPlanoAConfirmarDuplicacao(null)}
+        >
+          <section
+            className="duplicar-confirmacao-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="duplicar-confirmacao-titulo"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="duplicar-confirmacao-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="8" y="8" width="13" height="13" rx="2"></rect>
+                <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path>
+              </svg>
+            </div>
+            <h2 id="duplicar-confirmacao-titulo">Duplicar plano de risco?</h2>
+            <p>
+              Será criada uma cópia de identificação e avaliação do plano
+              <strong> “{planoAConfirmarDuplicacao.evento}”</strong>.
+              Deseja continuar?
+            </p>
+            <div className="duplicar-confirmacao-acoes">
+              <button
+                type="button"
+                className="duplicar-cancelar"
+                onClick={() => setPlanoAConfirmarDuplicacao(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="duplicar-confirmar"
+                onClick={confirmarDuplicacao}
+                disabled={duplicandoId === planoAConfirmarDuplicacao.uuid}
+              >
+                {duplicandoId === planoAConfirmarDuplicacao.uuid ? 'Duplicando...' : 'Sim, duplicar'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 };

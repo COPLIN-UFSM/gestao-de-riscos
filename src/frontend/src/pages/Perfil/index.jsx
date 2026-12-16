@@ -7,15 +7,34 @@ import { useFeedback } from '../../context/FeedbackContext';
 import api from '../../services/api';
 import { getApiErrorMessage } from '../../utils/getApiErrorMessage';
 import { getSetorLabel } from '../../utils/unidades';
+import { useTour } from '../../context/TourContext';
 import './styles.css';
 
 const Perfil = () => {
+  const DEFAULT_PLAN_COLUMNS = {
+    numero: true,
+    criado_ha: true,
+    unidade: true,
+    dias_sem_avanco_tratamento: true,
+  };
   const navigate = useNavigate();
   const dropdownRef = useRef(null);
 
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, rememberMe, setRememberMe } = useAuth();
+  const { startTour } = useTour();
   const safeUser = user || {};
 
+  const [rememberMeForm, setRememberMeForm] = useState(rememberMe);
+  const [activeTab, setActiveTab] = useState('informacoes');
+  const [riscosFavoritos, setRiscosFavoritos] = useState([]);
+  const [riscosFavoritosSelecionados, setRiscosFavoritosSelecionados] = useState([]);
+  const [colunasPlanos, setColunasPlanos] = useState({
+    ...DEFAULT_PLAN_COLUMNS,
+    ...(safeUser.preferencias?.colunas_planos || {}),
+  });
+  const [favoritosNoTopo, setFavoritosNoTopo] = useState(
+    safeUser.preferencias?.favoritos_no_topo ?? true
+  );
   const [setoresDisponiveis, setSetoresDisponiveis] = useState([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [buscaSetor, setBuscaSetor] = useState('');
@@ -35,16 +54,26 @@ const Perfil = () => {
   useEffect(() => {
     async function loadInitialData() {
       try {
-        const [setoresRes, profileRes] = await Promise.all([
+        const [setoresRes, profileRes, favoritosRes] = await Promise.all([
           api.get('/usuarios/setores/'),
-          api.get('/usuarios/me/')
+          api.get('/usuarios/me/'),
+          api.get('/riscos/planos/favoritos/')
         ]);
         
         const userData = profileRes.data;
         // Ajuste para lidar com paginação do DRF
         const setoresData = setoresRes.data.results || setoresRes.data;
         setSetoresDisponiveis(Array.isArray(setoresData) ? setoresData : []);
+        setRiscosFavoritos(Array.isArray(favoritosRes.data) ? favoritosRes.data : []);
+        setRiscosFavoritosSelecionados(
+          Array.isArray(favoritosRes.data) ? favoritosRes.data.map((risco) => risco.uuid) : []
+        );
         updateUser(userData);
+        setColunasPlanos({
+          ...DEFAULT_PLAN_COLUMNS,
+          ...(userData.preferencias?.colunas_planos || {}),
+        });
+        setFavoritosNoTopo(userData.preferencias?.favoritos_no_topo ?? true);
         
         setFormData(prev => ({
           ...prev,
@@ -130,6 +159,43 @@ const Perfil = () => {
     setLoading(true);
     setError('');
 
+    if (activeTab === 'favoritos') {
+      try {
+        const [favoritosResponse, perfilResponse] = await Promise.all([
+          api.put('/riscos/planos/favoritos/', {
+            riscos: riscosFavoritosSelecionados,
+          }),
+          api.patch('/usuarios/me/', {
+            preferencias: {
+              ...(safeUser.preferencias || {}),
+              colunas_planos: colunasPlanos,
+              favoritos_no_topo: favoritosNoTopo,
+            },
+          }),
+        ]);
+        if (favoritosResponse.status !== 200 || perfilResponse.status !== 200) {
+          throw new Error('Não foi possível salvar todas as preferências.');
+        }
+        updateUser(perfilResponse.data.usuario);
+        setRiscosFavoritos((atuais) =>
+          atuais.filter((risco) => riscosFavoritosSelecionados.includes(risco.uuid))
+        );
+        showFeedback({
+          type: 'success',
+          title: 'Preferências atualizadas',
+          message: 'Suas preferências e sua lista de riscos favoritos foram salvas.',
+        });
+      } catch (err) {
+        const msg = err.response?.data?.erro ||
+                    Object.values(err.response?.data || {})[0] ||
+                    getApiErrorMessage(err, 'perfil');
+        setError(typeof msg === 'string' ? msg : JSON.stringify(msg));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     const payload = { email: formData.email };
     if (safeUser.is_superuser) {
       payload.id_setores = formData.id_setores;
@@ -143,6 +209,7 @@ const Perfil = () => {
 
     try {
       const response = await api.patch('/usuarios/me/', payload);
+      setRememberMe(rememberMeForm);
       showFeedback({
         type: 'success',
         title: 'Perfil atualizado',
@@ -175,25 +242,43 @@ const Perfil = () => {
           <div className="perfil-header-top">
             <h1>Editar Perfil</h1>
             <div className="header-actions">
+              <button type="button" className="tour-restart-button" onClick={startTour}>
+                Refazer tour
+              </button>
               <ThemeToggle compact />
             </div>
           </div>
-          <p>Gerencie suas informações pessoais e configurações de segurança da conta.</p>
+          <p>Gerencie suas informações pessoais e preferências de uso do sistema.</p>
         </header>
 
         <div className="perfil-card">
           <div className="perfil-tabs">
-            <div className="tab-item">Informações Pessoais</div>
+            <button
+              type="button"
+              className={`tab-item ${activeTab === 'informacoes' ? 'active' : ''}`}
+              onClick={() => { setActiveTab('informacoes'); setError(''); }}
+            >
+              Informações Pessoais
+            </button>
+            <button
+              type="button"
+              className={`tab-item ${activeTab === 'favoritos' ? 'active' : ''}`}
+              onClick={() => { setActiveTab('favoritos'); setError(''); }}
+            >
+              Preferências
+            </button>
           </div>
 
           <form className="perfil-content" onSubmit={handleSalvar}>
             {error && <div className="error-message-perfil">{error}</div>}
 
+            {activeTab === 'informacoes' ? (
+              <>
             <div className="perfil-section-title">
               Informações Pessoais
             </div>
 
-            <div className="form-grid">
+            <div className="form-grid personal-info-grid">
               <div className="form-group">
                 <label>Nome completo</label>
                 <input type="text" value={safeUser.nome || ''} disabled />
@@ -273,6 +358,21 @@ const Perfil = () => {
               Segurança e Senha
             </div>
 
+            <div className="remember-session">
+              <label htmlFor="rememberMe">
+                <input
+                  id="rememberMe"
+                  type="checkbox"
+                  checked={rememberMeForm}
+                  onChange={(event) => setRememberMeForm(event.target.checked)}
+                />
+                <span>Manter conectado neste dispositivo</span>
+              </label>
+              <span className="input-caption">
+                Quando desativado, sua sessão será encerrada ao fechar esta aba. Sua senha não é armazenada.
+              </span>
+            </div>
+
             <div className="form-grid">
               <div className="form-group full-width">
                 <label htmlFor="senha_atual">Senha atual</label>
@@ -307,11 +407,81 @@ const Perfil = () => {
                 />
               </div>
             </div>
+              </>
+            ) : (
+              <section className="favorite-profile-section">
+                <div className="perfil-section-title">Colunas da tabela de Planos de Risco</div>
+                <p className="favorite-profile-help">
+                  Desmarque as colunas que deseja ocultar na tabela. O tempo sem avanço é contado desde o último monitoramento marcado como avanço; se não houver nenhum, desde a criação do risco.
+                </p>
+                <div className="column-preferences-list">
+                  {[
+                    ['numero', '#'],
+                    ['criado_ha', 'Criado há'],
+                    ['unidade', 'Unidade'],
+                    ['dias_sem_avanco_tratamento', 'Tempo sem avanço no tratamento'],
+                  ].map(([key, label]) => (
+                    <label key={key} className="column-preference-item">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(colunasPlanos[key])}
+                        onChange={(event) => setColunasPlanos((atuais) => ({
+                          ...atuais,
+                          [key]: event.target.checked,
+                        }))}
+                      />
+                      <span>Mostrar coluna “{label}”</span>
+                    </label>
+                  ))}
+                </div>
+
+                <div className="perfil-section-title favorite-list-title">Ordenação de favoritos</div>
+                <p className="favorite-profile-help">
+                  Escolha se os riscos favoritados devem ficar sempre no topo da tabela.
+                </p>
+                <div className="column-preferences-list">
+                  <label className="column-preference-item">
+                    <input
+                      type="checkbox"
+                      checked={favoritosNoTopo}
+                      onChange={(event) => setFavoritosNoTopo(event.target.checked)}
+                    />
+                    <span>Manter riscos favoritos no topo da tabela</span>
+                  </label>
+                </div>
+
+                <div className="perfil-section-title favorite-list-title">Riscos Favoritos</div>
+                <p className="favorite-profile-help">
+                  Para adicionar ou remover um risco dos favoritos, use o ícone de estrela na tabela de Planos de Risco.
+                </p>
+                {riscosFavoritos.length > 0 ? (
+                  <div className="favorite-profile-list">
+                    {riscosFavoritos.map((risco) => (
+                      <label key={risco.uuid} className="favorite-profile-item">
+                        <input
+                          type="checkbox"
+                          checked={riscosFavoritosSelecionados.includes(risco.uuid)}
+                          onChange={(event) => setRiscosFavoritosSelecionados((atuais) =>
+                            event.target.checked
+                              ? [...atuais, risco.uuid]
+                              : atuais.filter((uuid) => uuid !== risco.uuid)
+                          )}
+                        />
+                        <span className="favorite-profile-event">{risco.evento}</span>
+                        <span className="favorite-profile-meta">{risco.categoria} · {risco.setor}</span>
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="favorite-profile-empty">Você ainda não favoritou nenhum risco.</p>
+                )}
+              </section>
+            )}
 
             <div className="perfil-actions">
               <button type="button" className="btn-cancelar" onClick={() => navigate('/dashboard')}>Cancelar</button>
               <button type="submit" className="btn-salvar" disabled={loading}>
-                {loading ? 'Salvando...' : 'Salvar Alterações'}
+                {loading ? 'Salvando...' : activeTab === 'favoritos' ? 'Salvar Preferências' : 'Salvar Alterações'}
               </button>
             </div>
           </form>

@@ -118,7 +118,7 @@
 }
 
 .recuperar-button:hover {
-  background-color: #003d7a;
+  background-color: #2863a8;
 }
 
 .back-to-login {
@@ -237,6 +237,11 @@
   right: 16px;
   cursor: pointer;
   color: var(--text-tertiary);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
 }
 
 .recuperar-footer-text {

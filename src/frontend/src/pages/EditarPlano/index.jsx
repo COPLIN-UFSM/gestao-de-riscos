@@ -28,6 +28,7 @@ const EditarPlano = () => {
   const [desafios, setDesafios] = useState([]);
   const [objetivos, setObjetivos] = useState([]);
   const [macroprocessos, setMacroprocessos] = useState([]);
+  const [processos, setProcessos] = useState([]);
   const [desafioSelecionado, setDesafioSelecionado] = useState('');
   
   // Step 1 & 2: Risco
@@ -35,6 +36,7 @@ const EditarPlano = () => {
     setor: '',
     objetivo: '',
     macroprocesso: '',
+    processo: '',
     categoria: 'Operacional',
     evento: '',
     causa: '',
@@ -81,14 +83,15 @@ const EditarPlano = () => {
           setor: rData.setor,
           objetivo: rData.objetivo,
           macroprocesso: rData.macroprocesso,
+          processo: rData.processo || '',
           categoria: rData.categoria,
           evento: rData.evento,
           causa: rData.causa,
           consequencia: rData.consequencia,
           controles_atuais: rData.controles_atuais,
           eficacia_controle: rData.eficacia_controle,
-          probabilidade: rData.probabilidade,
-          impacto: rData.impacto,
+          probabilidade: rData.probabilidade ?? 3,
+          impacto: rData.impacto ?? 3,
           prob_residual: rData.prob_residual,
           imp_residual: rData.imp_residual
         });
@@ -127,11 +130,42 @@ const EditarPlano = () => {
     loadData();
   }, [uuid]);
 
+  useEffect(() => {
+    if (!riscoData.setor) {
+      setProcessos([]);
+      return;
+    }
+
+    api.get('/riscos/processos/', { params: { unidade: riscoData.setor } })
+      .then(response => setProcessos(response.data.results || response.data))
+      .catch(err => {
+        console.error('Erro ao carregar processos da unidade:', err);
+        showFeedback({
+          type: 'warning',
+          title: 'Processos indisponíveis',
+          message: getApiErrorMessage(err, 'processos'),
+        });
+      });
+  }, [riscoData.setor, showFeedback]);
+
   const handleRiscoChange = (e) => {
     const { name, value } = e.target;
     if (name === 'desafio') {
       setDesafioSelecionado(value);
       setRiscoData(prev => ({ ...prev, objetivo: '' }));
+      return;
+    }
+    if (name === 'setor') {
+      setRiscoData(prev => ({ ...prev, setor: value, processo: '' }));
+      return;
+    }
+    if (name === 'processo') {
+      const processo = processos.find(item => String(item.id) === value);
+      setRiscoData(prev => ({
+        ...prev,
+        processo: value,
+        ...(processo ? { macroprocesso: String(processo.macroprocesso) } : {}),
+      }));
       return;
     }
     setRiscoData(prev => ({ ...prev, [name]: value }));
@@ -192,17 +226,82 @@ const EditarPlano = () => {
     if (etapa > 1) setEtapa(etapa - 1);
   };
 
+  const validateIdentificacao = () => {
+    if (!riscoData.setor) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione uma unidade ou departamento.' });
+      return false;
+    }
+    if (!desafioSelecionado) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione um desafio estratégico.' });
+      return false;
+    }
+    if (!riscoData.objetivo) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione um objetivo estratégico.' });
+      return false;
+    }
+    if (!riscoData.processo && !riscoData.macroprocesso) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione um processo ou um macroprocesso.' });
+      return false;
+    }
+    if (!String(riscoData.categoria).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione uma categoria do risco.' });
+      return false;
+    }
+    if (!String(riscoData.evento).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva o evento de risco.' });
+      return false;
+    }
+    if (!String(riscoData.causa).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva a causa do risco.' });
+      return false;
+    }
+    if (!String(riscoData.consequencia).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva a consequência do risco.' });
+      return false;
+    }
+    return true;
+  };
+
+  const validateAvaliacao = () => {
+    if (!String(riscoData.controles_atuais).trim()) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Descreva os controles atuais.' });
+      return false;
+    }
+    if (!riscoData.eficacia_controle) {
+      showFeedback({ type: 'warning', title: 'Campo obrigatório', message: 'Selecione a eficácia dos controles internos.' });
+      return false;
+    }
+    return true;
+  };
+
+  const handleStepNavigation = (targetStep) => {
+    if (targetStep <= etapa) {
+      setEtapa(targetStep);
+      return;
+    }
+    if (targetStep >= 2 && !validateIdentificacao()) return;
+    if (targetStep === 3 && !validateAvaliacao()) return;
+    setEtapa(targetStep);
+  };
+
   const handleSubmitRisco = async () => {
+    if (etapa === 1 && !validateIdentificacao()) return;
+    if (etapa === 2 && !validateAvaliacao()) return;
     setSaving(true);
     setError('');
     try {
-      await api.patch(`/riscos/planos/${uuid}/`, riscoData);
+      await api.patch(`/riscos/planos/${uuid}/`, {
+        ...riscoData,
+        processo: riscoData.processo || null,
+      });
       showFeedback({
         type: 'success',
         title: 'Etapa atualizada',
-        message: 'A identificação e a avaliação do plano foram atualizadas com sucesso.',
+        message: etapa === 1
+          ? 'A identificação foi atualizada com sucesso.'
+          : 'A avaliação foi atualizada com sucesso.',
       });
-      setEtapa(3);
+      setEtapa(etapa === 1 ? 2 : 3);
     } catch (err) {
       showFeedback({
         type: 'error',
@@ -281,17 +380,17 @@ const EditarPlano = () => {
         </header>
 
         <section className="stepper-container">
-          <div className={`step-item ${etapa >= 1 ? 'active' : ''} ${etapa > 1 ? 'completed' : ''}`} onClick={() => setEtapa(1)} style={{cursor: 'pointer'}}>
+          <div className={`step-item ${etapa >= 1 ? 'active' : ''} ${etapa > 1 ? 'completed' : ''}`} onClick={() => handleStepNavigation(1)} style={{cursor: 'pointer'}}>
             <div className="step-number">1</div>
             <span className="step-label">Identificação e Análise</span>
           </div>
           <div className="step-divider"></div>
-          <div className={`step-item ${etapa >= 2 ? 'active' : ''} ${etapa > 2 ? 'completed' : ''}`} onClick={() => setEtapa(2)} style={{cursor: 'pointer'}}>
+          <div className={`step-item ${etapa >= 2 ? 'active' : ''} ${etapa > 2 ? 'completed' : ''}`} onClick={() => handleStepNavigation(2)} style={{cursor: 'pointer'}}>
             <div className="step-number">2</div>
             <span className="step-label">Avaliação</span>
           </div>
           <div className="step-divider"></div>
-          <div className={`step-item ${etapa >= 3 ? 'active' : ''}`} onClick={() => setEtapa(3)} style={{cursor: 'pointer'}}>
+          <div className={`step-item ${etapa >= 3 ? 'active' : ''}`} onClick={() => handleStepNavigation(3)} style={{cursor: 'pointer'}}>
             <div className="step-number">3</div>
             <span className="step-label">Tratamento</span>
           </div>
@@ -313,7 +412,7 @@ const EditarPlano = () => {
                   </select>
                 </div>
                 <div className="form-group">
-                  <label>Categoria: <span className="required">*</span></label>
+                  <label>Categoria do risco: <span className="required">*</span></label>
                   <select name="categoria" value={riscoData.categoria} onChange={handleRiscoChange}>
                     <option value="Operacional">Operacional</option>
                     <option value="Estratégico">Estratégico</option>
@@ -354,13 +453,32 @@ const EditarPlano = () => {
               </div>
 
               <div className="form-group">
+                <label>Processo:</label>
+                <select name="processo" value={riscoData.processo} onChange={handleRiscoChange}>
+                  <option value="">Selecione um processo (opcional)...</option>
+                  {processos.map(processo => (
+                    <option key={processo.id} value={processo.id}>{processo.nome}</option>
+                  ))}
+                </select>
+                <button className="btn-cancel" type="button" onClick={() => navigate('/processos')}>
+                  Cadastrar processo
+                </button>
+              </div>
+
+              <div className="form-group">
                 <label>Macroprocesso: <span className="required">*</span></label>
-                <select name="macroprocesso" value={riscoData.macroprocesso} onChange={handleRiscoChange}>
-                  <option value="">Selecione um processo...</option>
+                <select
+                  name="macroprocesso"
+                  value={riscoData.macroprocesso}
+                  onChange={handleRiscoChange}
+                  disabled={Boolean(riscoData.processo)}
+                >
+                  <option value="">Selecione um macroprocesso...</option>
                   {macroprocessos.map(m => (
                     <option key={m.id} value={m.id}>{m.nome}</option>
                   ))}
                 </select>
+                {riscoData.processo && <small>Preenchido pelo processo selecionado.</small>}
               </div>
 
               <div className="form-group">
@@ -402,14 +520,22 @@ const EditarPlano = () => {
                   <div className="form-group">
                     <div className="label-row">
                       <label>Probabilidade (1-5)</label>
-                      <span className="value-display">{riscoData.probabilidade}</span>
+                      <select
+                        className="value-display value-selector"
+                        aria-label="Probabilidade"
+                        name="probabilidade"
+                        value={riscoData.probabilidade}
+                        onChange={handleRiscoChange}
+                      >
+                        {[1, 2, 3, 4, 5].map(valor => <option key={valor} value={valor}>{valor}</option>)}
+                      </select>
                     </div>
                     <input 
                       type="range" min="1" max="5" step="1"
                       name="probabilidade" 
                       value={riscoData.probabilidade} 
                       onChange={handleRiscoChange} 
-                      className="slider-input"
+                      className={`slider-input slider-level-${riscoData.probabilidade}`}
                     />
                     <div className="slider-labels">
                       <span>MUITO BAIXA</span>
@@ -420,14 +546,22 @@ const EditarPlano = () => {
                   <div className="form-group">
                     <div className="label-row">
                       <label>Impacto (1-5)</label>
-                      <span className="value-display">{riscoData.impacto}</span>
+                      <select
+                        className="value-display value-selector"
+                        aria-label="Impacto"
+                        name="impacto"
+                        value={riscoData.impacto}
+                        onChange={handleRiscoChange}
+                      >
+                        {[1, 2, 3, 4, 5].map(valor => <option key={valor} value={valor}>{valor}</option>)}
+                      </select>
                     </div>
                     <input 
                       type="range" min="1" max="5" step="1"
                       name="impacto" 
                       value={riscoData.impacto} 
                       onChange={handleRiscoChange} 
-                      className="slider-input"
+                      className={`slider-input slider-level-${riscoData.impacto}`}
                     />
                     <div className="slider-labels">
                       <span>MUITO BAIXO</span>
@@ -573,6 +707,9 @@ const EditarPlano = () => {
                 </div>
 
                 <div className="form-actions">
+                  <button type="button" className="btn-back" onClick={() => setEtapa(2)}>
+                    Voltar
+                  </button>
                   <button type="button" className="btn-back" onClick={() => navigate('/planos')}>Cancelar</button>
                   <button type="submit" className="btn-primary" disabled={saving}>
                     {saving ? 'Finalizando...' : 'Finalizar Edição'}

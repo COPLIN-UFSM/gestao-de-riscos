@@ -1,7 +1,7 @@
 :root {
   --font-family-inter: 'Inter', sans-serif;
-  --primary-blue: rgba(0, 52, 112, 1);
-  --dark-blue: rgba(1, 50, 106, 1);
+  --primary-blue: rgb(0 16 32);
+  --dark-blue: rgb(40 99 168);
   --yellow-bg: rgba(255, 222, 132, 1);
   --text-black: rgba(0, 0, 0, 0.8);
   --text-grey: rgba(0, 0, 0, 0.55);
@@ -15,32 +15,32 @@
   --surface-muted: #f4f7f9;
   --surface-card: #ffffff;
   --surface-card-alt: #f8fafc;
-  --surface-input: #ffffff;
+  --surface-input: #2863a8;
   --surface-hover: #f8fafc;
   --border-soft: #e5e7eb;
   --border-strong: #dbe3ec;
-  --text-primary: #1f2937;
+  --text-primary: #5e7493;
   --text-secondary: #5b6677;
-  --text-tertiary: #94a3b8;
+  --text-tertiary: #212a35;
   --shadow-soft: 0 10px 30px rgba(15, 23, 42, 0.08);
   --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.06);
   --overlay-soft: rgba(15, 23, 42, 0.42);
 }
 
 :root[data-theme='dark'] {
-  --text-black: rgba(241, 245, 249, 0.94);
-  --text-grey: rgba(203, 213, 225, 0.78);
-  --bg-white: #08111f;
-  --surface-muted: #0b1424;
-  --surface-card: #111c2e;
-  --surface-card-alt: #162235;
-  --surface-input: #0c1728;
-  --surface-hover: #1a2940;
-  --border-soft: #22324b;
-  --border-strong: #30425f;
-  --text-primary: #e2e8f0;
-  --text-secondary: #b3c0d4;
-  --text-tertiary: #7f8ea6;
+  --text-black: #e7edf5;
+  --text-grey: #c2ccda;
+  --bg-white: #0b111b;
+  --surface-muted: #0e1622;
+  --surface-card: #151e2b;
+  --surface-card-alt: #1e2a3a;
+  --surface-input: #111b29;
+  --surface-hover: #26384f;
+  --border-soft: #405572;
+  --border-strong: #526985;
+  --text-primary: #f8fafc;
+  --text-secondary: #d3dde9;
+  --text-tertiary: #abb9ca;
   --shadow-soft: 0 18px 40px rgba(2, 6, 23, 0.45);
   --shadow-card: 0 18px 40px rgba(2, 6, 23, 0.4);
   --overlay-soft: rgba(2, 6, 23, 0.7);
@@ -398,10 +398,10 @@ a {
 }
 
 :root[data-theme='dark'] .efficacy-btn.active {
-  background: var(--primary-blue);
-  border-color: #7ba7d7;
-  box-shadow: 0 0 0 1px #7ba7d7;
-  color: #ffffff;
+  background: var(--surface-hover);
+  border-color: #526781;
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.12);
+  color: var(--text-primary);
 }
 
 :root[data-theme='dark'] .sidebar-overlay {
@@ -440,8 +440,9 @@ a {
 :root[data-theme='dark'] .section-number,
 :root[data-theme='dark'] .current-user-tag,
 :root[data-theme='dark'] .btn-advanced.active {
-  background: rgba(59, 130, 246, 0.16);
-  color: #c6dbff;
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
 
 :root[data-theme='dark'] .title-line {
@@ -518,6 +519,51 @@ a {
 :root[data-theme='dark'] .back-to-login,
 :root[data-theme='dark'] .resend-link {
   color: #ffffff;
+}
+
+:root[data-theme='dark'] .perfil-header p,
+:root[data-theme='dark'] .remember-session label,
+:root[data-theme='dark'] .favorite-profile-help,
+:root[data-theme='dark'] .favorite-profile-empty,
+:root[data-theme='dark'] .favorite-profile-event,
+:root[data-theme='dark'] .favorite-profile-meta,
+:root[data-theme='dark'] .column-preference-item,
+:root[data-theme='dark'] .plan-mobile-meta,
+:root[data-theme='dark'] .plan-mobile-meta em,
+:root[data-theme='dark'] .favorites-filter,
+:root[data-theme='dark'] .plans-table td,
+:root[data-theme='dark'] .plans-table .col-evento,
+:root[data-theme='dark'] .input-caption,
+:root[data-theme='dark'] .form-group label {
+  color: var(--text-secondary);
+}
+
+:root[data-theme='dark'] .tab-item.active {
+  color: var(--text-primary);
+  border-bottom-color: #7189a6;
+}
+
+:root[data-theme='dark'] .plans-table tr:hover td,
+:root[data-theme='dark'] .favorite-profile-item:hover {
+  background-color: var(--surface-hover);
+}
+
+:root[data-theme='dark'] .favorite-toggle {
+  color: #c0ccdc;
+}
+
+:root[data-theme='dark'] .favorite-toggle:hover,
+:root[data-theme='dark'] .favorite-toggle.active {
+  color: #fde047;
+  background: #493b14;
+}
+
+:root[data-theme='dark'] .registro-status.registrado {
+  color: #4ade80;
+}
+
+:root[data-theme='dark'] .registro-status.ausente {
+  color: #fca5a5;
 }
 
 @media (max-width: 1440px) {

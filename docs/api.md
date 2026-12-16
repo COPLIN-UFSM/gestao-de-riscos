@@ -12,10 +12,14 @@ O projeto utiliza **Token Authentication** com Django REST Framework. Rotas publ
 Uma coleção Postman com todos os endpoints esta disponivel na raiz do repositorio:
 
 ```text
-Gestao_Risco_UFSM.postman_collection.json
+postman/Gestao_Risco_UFSM.postman_collection.json
 ```
 
 Importe-a diretamente no Postman para testar a API com exemplos prontos de corpo e headers.
+
+A especificação OpenAPI, gerada a partir das rotas e serializers do Django REST Framework, está disponível em
+[openapi.yaml](openapi.yaml). O workflow documental valida e atualiza esse arquivo; as descrições de negócio desta
+página e os exemplos da coleção Postman continuam sujeitos a revisão.
 
 ---
 
@@ -100,13 +104,13 @@ Importe-a diretamente no Postman para testar a API com exemplos prontos de corpo
 ### Recuperacao de senha
 
 - `POST /api/usuarios/recuperar-senha/enviar/`
-  - envia o codigo de recuperacao para o e-mail informado.
-
-- `POST /api/usuarios/recuperar-senha/validar/`
-  - valida o codigo recebido (expira em 1 minuto).
+  - solicita um link temporario de redefinicao; por seguranca, a resposta não informa se o e-mail existe;
+  - o link é enviado apenas quando o endereço corresponde a uma conta.
 
 - `POST /api/usuarios/recuperar-senha/redefinir/`
-  - redefine a senha com o codigo validado.
+  - recebe `uid`, `token`, `nova_senha` e `confirmacao_senha`;
+  - redefine a senha se o token assinado ainda for válido, por até uma hora;
+  - invalida o token usado e revoga os tokens de autenticação existentes.
 
 ---
 
@@ -122,6 +126,13 @@ Importe-a diretamente no Postman para testar a API com exemplos prontos de corpo
 
 - `GET /api/riscos/macroprocessos/`
   - lista os macroprocessos vinculaveis a um risco.
+
+- `GET|POST /api/riscos/processos/`
+  - lista e cadastra processos; um processo exige categoria, macroprocesso e pelo menos uma unidade;
+  - aceita `?unidade=<id>` para listar somente processos compartilhados com a unidade.
+
+- `GET|PATCH|DELETE /api/riscos/processos/{id}/`
+  - detalha, atualiza ou desativa um processo.
 
 ---
 
@@ -235,9 +246,18 @@ Importe-a diretamente no Postman para testar a API com exemplos prontos de corpo
   - lista e cria registros de monitoramento;
   - suporta filtro `?risco=<uuid>` para retornar apenas os monitoramentos de um plano especifico;
   - no payload de criacao, o campo `risco` aceita o UUID do risco (nao o ID interno).
+  - aceita `avancou_tratamento` (booleano), que identifica um registro como avanço no tratamento;
+  - a listagem de planos inclui `dias_sem_avanco_tratamento`, calculado desde o último monitoramento marcado como avanço ou, na ausência dele, desde a criação do risco.
 
 - `GET|PATCH|DELETE /api/riscos/monitoramentos/{id}/`
   - detalha, atualiza ou desativa (soft delete) um monitoramento.
+
+- `GET|POST /api/riscos/comentarios-monitoramento/`
+  - lista e cria comentários vinculados a um monitoramento;
+  - aceita `?monitoramento=<id>` e registra automaticamente o usuário autenticado como autor.
+
+- `GET|PATCH|DELETE /api/riscos/comentarios-monitoramento/{id}/`
+  - permite consultar comentários; somente o autor pode editar ou excluir.
 
 ---
 
@@ -248,6 +268,7 @@ Importe-a diretamente no Postman para testar a API com exemplos prontos de corpo
 - adicionar e remover membros de equipe exige `cargo = gestor_adm` ou superusuario;
 - operacoes `DELETE` nos recursos de riscos sao **soft delete**: os dados permanecem no banco marcados como `ativo=False`;
 - campos `nivel_risco` e `nivel_residual` sao calculados automaticamente pelo backend no `save()` do model;
+- ao associar um processo ao risco, o macroprocesso do processo é aplicado automaticamente; durante a transição, riscos sem processo ainda exigem macroprocesso;
 - identificadores publicos (URLs, respostas da API) usam sempre `uuid` — IDs internos sequenciais nunca sao expostos ao cliente;
 - a edicao de riscos respeita o vinculo do usuario com a unidade correspondente (permissao `PertenceAoSetorDoRisco`);
 - gestores sem setor ha mais de 7 dias tem o acesso bloqueado automaticamente; o campo `sem_equipe_desde` na resposta de `/api/usuarios/me/` indica quando o bloqueio comecara.

@@ -1146,8 +1146,8 @@
 }
 
 [data-theme="dark"] .mapa-setor-option.selected {
-  background: rgba(59, 130, 246, 0.16);
-  color: #c6dbff;
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .mapa-setor-option-empty {

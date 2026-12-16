@@ -309,6 +309,13 @@
   flex-shrink: 0;
 }
 
+.plan-age {
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .risk-badge {
   display: inline-flex;
   align-items: center;
@@ -676,8 +683,8 @@
 }
 
 [data-theme="dark"] .dash-setor-option.selected {
-  background: rgba(59, 130, 246, 0.16);
-  color: #c6dbff;
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .dash-setor-option-empty {

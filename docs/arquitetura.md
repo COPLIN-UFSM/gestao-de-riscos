@@ -112,6 +112,30 @@ sequenceDiagram
     Axios-->>UI: dados para renderizar a tela
 ```
 
+![Diagrama da arquitetura](images/generated/architecture.svg)
+
+![Fluxo de uma requisição à API](images/generated/api-sequence.svg)
+
+### Topologia de produção
+
+```mermaid
+flowchart LR
+    navegador["Navegador"]
+    subgraph servidor["Servidor de produção"]
+        nginx["Nginx<br/>HTTPS e /gestao-de-riscos/"]
+        frontend["Frontend React<br/>Docker :3000"]
+        backend["Django REST API<br/>Docker :8005"]
+    end
+    db2[("DB2 institucional")]
+
+    navegador --> nginx
+    nginx --> frontend
+    nginx --> backend
+    backend --> db2
+```
+
+![Topologia de implantação em produção](images/generated/production-deployment.svg)
+
 ## Responsabilidade de cada camada
 
 ### Models
@@ -122,7 +146,7 @@ No app `usuarios`, os principais models são:
 
 - `Setor`: representa uma unidade administrativa da UFSM (alias público: `UnidadeOrganizacional`).
 - `Usuario`: usuário customizado autenticado por SIAPE, vinculado a múltiplos setores. Possui campo `cargo` (`gestor` ou `gestor_adm`), campo `uuid` (identificador público exposto pela API — o ID interno sequencial nunca é retornado ao cliente), campo `sem_equipe_desde` (data em que o usuário ficou sem setor; após 7 dias, `is_active` retorna `False` e o acesso é bloqueado) e suporte a soft delete via campo `ativo`.
-- `CodigoRecuperacao`: código temporário usado no fluxo de recuperação de senha.
+- Recuperação de senha: usa tokens assinados e temporários do Django; os tokens não são persistidos no banco.
 
 No app `riscos`, os principais models são:
 
@@ -189,7 +213,7 @@ Elas separam a API em dois grupos:
 /api/riscos/
 ```
 
-Cada app possui seu próprio `urls.py`. No app `riscos`, o `DefaultRouter` do Django REST Framework gera rotas REST para `desafios`, `macroprocessos`, `objetivos`, `planos`, `acoes` e `monitoramentos`.
+Cada app possui seu próprio `urls.py`. No app `riscos`, o `DefaultRouter` do Django REST Framework gera rotas REST para `desafios`, `macroprocessos`, `processos`, `objetivos`, `planos`, `acoes`, `monitoramentos` e `comentarios-monitoramento`.
 
 ## Autenticação e permissões
 
@@ -278,6 +302,8 @@ flowchart TD
 
     FeedbackCtx --> Toast["components/FeedbackToast"]
 ```
+
+![Arquitetura do frontend](images/generated/frontend-architecture.svg)
 
 ## Integração frontend e backend
 

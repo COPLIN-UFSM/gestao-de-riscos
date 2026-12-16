@@ -8,6 +8,7 @@ from src.riscos.models import (
     ObjetivoPDI,
     PlanoAcao,
     Risco,
+    RiscoFavorito,
 )
 
 
@@ -144,6 +145,87 @@ class TestRiscoViewsPermissions:
         response = api_client.get(url)
         assert response.status_code == status.HTTP_200_OK
         assert len(response.data["results"]) == 0
+
+    def test_usuario_favorita_risco_e_ele_aparece_no_topo(self, api_client, infra_risco):
+        usuario = infra_risco["u1"]
+        risco_favorito = infra_risco["risco"]
+        risco_recente = Risco.objects.create(
+            setor=risco_favorito.setor,
+            objetivo=risco_favorito.objetivo,
+            macroprocesso=risco_favorito.macroprocesso,
+            categoria="Operacional",
+            evento="Risco recente",
+            causa="C",
+            consequencia="C",
+            controles_atuais="C",
+            eficacia_controle="Satisfatório",
+            probabilidade=2,
+            impacto=2,
+            prob_residual=1,
+            imp_residual=1,
+        )
+        api_client.force_authenticate(user=usuario)
+
+        resposta_favoritar = api_client.post(
+            f"/api/riscos/planos/{risco_favorito.uuid}/favorito/"
+        )
+        resposta_lista = api_client.get("/api/riscos/planos/")
+        resposta_filtrada = api_client.get("/api/riscos/planos/?favoritos=true")
+
+        assert resposta_favoritar.status_code == status.HTTP_200_OK
+        assert resposta_favoritar.data["favorito"] is True
+        assert resposta_lista.data["results"][0]["uuid"] == str(risco_favorito.uuid)
+        assert resposta_lista.data["results"][0]["favorito"] is True
+        assert [item["uuid"] for item in resposta_filtrada.data["results"]] == [
+            str(risco_favorito.uuid)
+        ]
+        assert risco_recente.uuid != risco_favorito.uuid
+
+    def test_preferencia_desativa_prioridade_dos_favoritos(self, api_client, infra_risco):
+        usuario = infra_risco["u1"]
+        risco_favorito = infra_risco["risco"]
+        risco_recente = Risco.objects.create(
+            setor=risco_favorito.setor,
+            objetivo=risco_favorito.objetivo,
+            macroprocesso=risco_favorito.macroprocesso,
+            categoria="Operacional",
+            evento="Risco recente",
+            causa="C",
+            consequencia="C",
+            controles_atuais="C",
+            eficacia_controle="Satisfatório",
+            probabilidade=2,
+            impacto=2,
+            prob_residual=1,
+            imp_residual=1,
+        )
+        usuario.preferencias = {"favoritos_no_topo": False}
+        usuario.save(update_fields=["preferencias"])
+        RiscoFavorito.objects.create(usuario=usuario, risco=risco_favorito)
+        api_client.force_authenticate(user=usuario)
+
+        resposta_lista = api_client.get("/api/riscos/planos/?ordenacao=desc")
+
+        assert resposta_lista.status_code == status.HTTP_200_OK
+        assert resposta_lista.data["results"][0]["uuid"] == str(risco_recente.uuid)
+        assert resposta_lista.data["results"][1]["uuid"] == str(risco_favorito.uuid)
+
+    def test_perfil_atualiza_lista_de_riscos_favoritos(self, api_client, infra_risco):
+        usuario = infra_risco["u1"]
+        risco = infra_risco["risco"]
+        api_client.force_authenticate(user=usuario)
+
+        resposta_salvar = api_client.put(
+            "/api/riscos/planos/favoritos/",
+            {"riscos": [str(risco.uuid)]},
+            format="json",
+        )
+        resposta_perfil = api_client.get("/api/riscos/planos/favoritos/")
+
+        assert resposta_salvar.status_code == status.HTTP_200_OK
+        assert resposta_perfil.status_code == status.HTTP_200_OK
+        assert resposta_perfil.data[0]["uuid"] == str(risco.uuid)
+        assert RiscoFavorito.objects.filter(usuario=usuario, risco=risco).exists()
 
     def test_busca_texto_risco(self, api_client, infra_risco):
         # a busca textual deve localizar o risco por termos simples
@@ -354,6 +436,33 @@ class TestRiscoSerializerCamposComputados:
         dados = RiscoSerializer(risco).data
         assert dados["possui_monitoramento"] is False
 
+    def test_serializer_calcula_dias_desde_o_ultimo_avanco_no_tratamento(
+        self, risco_basico
+    ):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from src.riscos.serializers import RiscoSerializer
+
+        hoje = timezone.localdate()
+        Risco.objects.filter(pk=risco_basico.pk).update(
+            criado_em=timezone.now() - timedelta(days=12)
+        )
+        Monitoramento.objects.create(
+            risco=risco_basico,
+            resultados="Avanço identificado",
+            acoes_futuras="Continuar",
+            analise_critica="Evolução positiva",
+            avancou_tratamento=True,
+        )
+        Monitoramento.objects.filter(risco=risco_basico).update(
+            data_verificacao=hoje - timedelta(days=4)
+        )
+        risco = Risco.objects.prefetch_related("monitoramentos").get(pk=risco_basico.pk)
+
+        assert RiscoSerializer(risco).data["dias_sem_avanco_tratamento"] == 4
+
 
 @pytest.mark.django_db
 class TestPlanoAcaoAutoProgresso:
@@ -380,6 +489,10 @@ class TestPlanoAcaoAutoProgresso:
         assert response.status_code == status.HTTP_200_OK
         acao.refresh_from_db()
         assert acao.progresso == 100
+        assert acao.atualizado_por == infra_risco["u1"]
+        assert acao.atualizado_em is not None
+        historico = HistoricoPlano.objects.get(plano_acao=acao, descricao="Plano de ação atualizado")
+        assert historico.usuario == infra_risco["u1"]
 
     def test_progresso_nao_alterado_em_outros_status(self, api_client, infra_risco):
         # status diferente de Concluída não deve forcar o progresso a 100
@@ -404,6 +517,7 @@ class TestPlanoAcaoAutoProgresso:
         assert response.status_code == status.HTTP_200_OK
         acao.refresh_from_db()
         assert acao.progresso == 55
+        assert acao.atualizado_por == infra_risco["u1"]
 
 
 @pytest.mark.django_db
@@ -443,7 +557,9 @@ class TestDuplicarRisco:
         assert response.status_code == status.HTTP_201_CREATED
         novo_uuid = response.data["uuid"]
         novo = Risco.objects.get(uuid=novo_uuid)
-        assert HistoricoPlano.objects.filter(risco=novo).exists()
+        historico = HistoricoPlano.objects.get(risco=novo)
+        assert historico.descricao == f"Plano criado como cópia de “{risco.evento[:220]}”"
+        assert str(risco.uuid) not in historico.descricao
 
     def test_outro_setor_nao_pode_duplicar(self, api_client, infra_risco):
         # usuario de setor diferente não tem permissao de duplicar (ação de escrita)
@@ -531,15 +647,61 @@ class TestMonitoramentoViewSet:
             "/api/riscos/monitoramentos/",
             {
                 "risco": str(risco.uuid),
+                "criado_por": infra_risco["u2"].id,
                 "resultados": "Resultado novo",
                 "acoes_futuras": "Acao futura nova",
                 "analise_critica": "Analise nova",
+                "avancou_tratamento": True,
             },
             format="json",
         )
 
         assert response.status_code == status.HTTP_201_CREATED
         assert Monitoramento.objects.filter(risco=risco).exists()
+        monitoramento = Monitoramento.objects.get(risco=risco)
+        assert monitoramento.criado_por == infra_risco["u1"]
+        assert monitoramento.avancou_tratamento is True
+        assert monitoramento.criado_em is not None
+        assert monitoramento.atualizado_por is None
+        historico = HistoricoPlano.objects.get(monitoramento=monitoramento)
+        assert historico.usuario == infra_risco["u1"]
+
+    def test_atualiza_monitoramento_existente_e_registra_historico(self, api_client, infra_risco):
+        risco = infra_risco["risco"]
+        monitoramento = Monitoramento.objects.create(
+            risco=risco,
+            resultados="Resultado anterior",
+            acoes_futuras="Ação anterior",
+            analise_critica="Análise anterior",
+        )
+        data_verificacao_original = monitoramento.data_verificacao
+        api_client.force_authenticate(user=infra_risco["u1"])
+
+        response = api_client.patch(
+            f"/api/riscos/monitoramentos/{monitoramento.id}/",
+            {
+                "resultados": "Resultado atualizado",
+                "acoes_futuras": "Ação atualizada",
+                "analise_critica": "Análise atualizada",
+                "atualizado_por": infra_risco["u2"].id,
+            },
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        monitoramento.refresh_from_db()
+        assert monitoramento.resultados == "Resultado atualizado"
+        assert monitoramento.acoes_futuras == "Ação atualizada"
+        assert monitoramento.analise_critica == "Análise atualizada"
+        assert monitoramento.data_verificacao == data_verificacao_original
+        assert monitoramento.atualizado_por == infra_risco["u1"]
+        assert monitoramento.atualizado_em is not None
+        assert HistoricoPlano.objects.filter(
+            risco=risco,
+            monitoramento=monitoramento,
+            usuario=infra_risco["u1"],
+            descricao="Monitoramento atualizado.",
+        ).exists()
 
 
 @pytest.mark.django_db
@@ -573,6 +735,7 @@ class TestPlanoAcaoFiltroUUID:
             "/api/riscos/acoes/",
             {
                 "risco": str(risco.uuid),
+                "criado_por": infra_risco["u2"].id,
                 "tipo_resposta": "Mitigar",
                 "descricao_acao": "Descricao da acao",
                 "responsavel": "Responsavel",
@@ -584,6 +747,11 @@ class TestPlanoAcaoFiltroUUID:
         )
 
         assert response.status_code == status.HTTP_201_CREATED
+        plano = PlanoAcao.objects.get(risco=risco)
+        assert plano.criado_por == infra_risco["u1"]
+        assert plano.criado_em is not None
+        historico = HistoricoPlano.objects.get(plano_acao=plano)
+        assert historico.usuario == infra_risco["u1"]
 
 
 @pytest.mark.django_db
@@ -655,4 +823,3 @@ class TestExportarRelatorioGerencial:
         assert response["Content-Type"] == "application/pdf"
         assert "relatorio-gerencial" in response["Content-Disposition"]
         assert response.content.startswith(b"%PDF")
-

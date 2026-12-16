@@ -1,7 +1,11 @@
 from collections import defaultdict
 from datetime import date
+from uuid import UUID
 
+from django.db import transaction
 from django.db.models import Exists, OuterRef, Q, Subquery
+from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -13,21 +17,29 @@ from .exporters import (
     exportar_riscos_excel,
 )
 from .models import (
+    ComentarioMonitoramento,
+    ComentarioPlano,
     DesafioPDI,
     HistoricoPlano,
     Macroprocesso,
     Monitoramento,
     ObjetivoPDI,
     PlanoAcao,
+    Processo,
     Risco,
+    RiscoFavorito,
+    NotificacaoMencao,
 )
 from .serializers import (
+    ComentarioMonitoramentoSerializer,
+    ComentarioPlanoSerializer,
     DesafioPDISerializer,
     HistoricoPlanoSerializer,
     MacroprocessoSerializer,
     MonitoramentoSerializer,
     ObjetivoPDISerializer,
     PlanoAcaoSerializer,
+    ProcessoSerializer,
     RiscoSerializer,
 )
 
@@ -78,7 +90,15 @@ class RiscoViewSet(viewsets.ModelViewSet):
             "setor",
             "objetivo__desafio",
             "macroprocesso",
-        ).prefetch_related("planos_acao", "monitoramentos")
+            "processo",
+        ).prefetch_related("planos_acao", "monitoramentos").annotate(
+            _favorito_usuario=Exists(
+                RiscoFavorito.objects.filter(
+                    risco_id=OuterRef("pk"),
+                    usuario=self.request.user,
+                )
+            )
+        )
 
         setor_id = self.request.query_params.get('setor')
         categoria = self.request.query_params.get('categoria')
@@ -86,9 +106,14 @@ class RiscoViewSet(viewsets.ModelViewSet):
         data_inicio = self.request.query_params.get('data_inicio')
         data_fim = self.request.query_params.get('data_fim')
         ordenacao = self.request.query_params.get('ordenacao', 'desc')
+        favoritos_no_topo = self.request.user.preferencias.get('favoritos_no_topo', True)
 
         if setor_id:
             queryset = queryset.filter(setor_id=setor_id)
+
+        apenas_favoritos = self.request.query_params.get('favoritos') == 'true'
+        if apenas_favoritos:
+            queryset = queryset.filter(_favorito_usuario=True)
 
         if categoria:
             queryset = queryset.filter(categoria=categoria)
@@ -99,6 +124,7 @@ class RiscoViewSet(viewsets.ModelViewSet):
                 Q(causa__icontains=search) |
                 Q(consequencia__icontains=search) |
                 Q(macroprocesso__nome__icontains=search) |
+                Q(processo__nome__icontains=search) |
                 Q(objetivo__descricao__icontains=search) |
                 Q(objetivo__codigo__icontains=search) |
                 Q(
@@ -136,7 +162,11 @@ class RiscoViewSet(viewsets.ModelViewSet):
 
             queryset = queryset.annotate(
                 _prazo_ordenacao=Subquery(prazo)
-            ).order_by("_prazo_ordenacao")
+            )
+            ordenacao_campos = ["_prazo_ordenacao"]
+            if favoritos_no_topo:
+                ordenacao_campos.insert(0, "-_favorito_usuario")
+            queryset = queryset.order_by(*ordenacao_campos)
 
         elif ordenacao == 'prazo_desc':
             prazo = PlanoAcao.all_objects.filter(
@@ -145,14 +175,83 @@ class RiscoViewSet(viewsets.ModelViewSet):
 
             queryset = queryset.annotate(
                 _prazo_ordenacao=Subquery(prazo)
-            ).order_by("-_prazo_ordenacao")
+            )
+            ordenacao_campos = ["-_prazo_ordenacao"]
+            if favoritos_no_topo:
+                ordenacao_campos.insert(0, "-_favorito_usuario")
+            queryset = queryset.order_by(*ordenacao_campos)
 
         else:
-            queryset = queryset.order_by(
-                ordenacao_map.get(ordenacao, '-id')
-            )
+            ordenacao_campos = [ordenacao_map.get(ordenacao, '-id')]
+            if favoritos_no_topo:
+                ordenacao_campos.insert(0, "-_favorito_usuario")
+            queryset = queryset.order_by(*ordenacao_campos)
 
         return queryset
+
+    @action(detail=True, methods=['post', 'delete'], permission_classes=[permissions.IsAuthenticated])
+    def favorito(self, request, uuid=None):
+        risco = self.get_object()
+        if request.method == 'POST':
+            RiscoFavorito.objects.get_or_create(usuario=request.user, risco=risco)
+            favorito = True
+        else:
+            RiscoFavorito.objects.filter(usuario=request.user, risco=risco).delete()
+            favorito = False
+        return Response({"favorito": favorito})
+
+    @action(detail=False, methods=['get', 'put'], url_path='favoritos')
+    def favoritos(self, request):
+        if request.method == 'GET':
+            riscos = Risco.objects.filter(
+                favoritado_por__usuario=request.user
+            ).select_related('setor').order_by('evento')
+            return Response([
+                {
+                    "uuid": str(risco.uuid),
+                    "evento": risco.evento,
+                    "categoria": risco.categoria,
+                    "setor": risco.setor.label_curto,
+                }
+                for risco in riscos
+            ])
+
+        uuids = request.data.get('riscos')
+        if not isinstance(uuids, list) or any(not isinstance(uuid, str) for uuid in uuids):
+            return Response(
+                {"erro": "Envie uma lista de UUIDs de riscos."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            uuid_values = [UUID(value) for value in uuids]
+        except ValueError:
+            return Response(
+                {"erro": "Um ou mais UUIDs informados são inválidos."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if len(uuid_values) != len(set(uuid_values)):
+            return Response(
+                {"erro": "A lista contém riscos duplicados."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        riscos = list(Risco.objects.filter(uuid__in=uuid_values))
+        if len(riscos) != len(uuid_values):
+            return Response(
+                {"erro": "Um ou mais riscos informados não existem."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            RiscoFavorito.objects.filter(usuario=request.user).delete()
+            RiscoFavorito.objects.bulk_create([
+                RiscoFavorito(usuario=request.user, risco=risco)
+                for risco in riscos
+            ])
+
+        return Response({"mensagem": "Favoritos atualizados."})
 
     def _normalize_status(self, status_label):
         normalized = (status_label or "").lower()
@@ -384,6 +483,7 @@ class RiscoViewSet(viewsets.ModelViewSet):
             descricao="Plano atualizado",
         )
 
+    @extend_schema(operation_id='riscos_exportar_excel_lista')
     @action(detail=False, methods=['get'], url_path='exportar-excel')
     def exportar_excel(self, request):
         return exportar_riscos_excel(self.get_queryset())
@@ -413,11 +513,12 @@ class RiscoViewSet(viewsets.ModelViewSet):
         HistoricoPlano.objects.create(
             risco=novo,
             usuario_nome=request.user.nome,
-            descricao=f"Plano criado como cópia de {original.uuid}",
+            descricao=f"Plano criado como cópia de “{original.evento[:220]}”",
         )
         serializer = self.get_serializer(novo)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+    @extend_schema(operation_id='riscos_exportar_excel_individual')
     @action(detail=True, methods=['get'], url_path='exportar-excel')
     def exportar_excel_individual(self, request, uuid=None):
         return exportar_risco_excel(self.get_object())
@@ -444,6 +545,85 @@ class MacroprocessoViewSet(viewsets.ModelViewSet):
     serializer_class = MacroprocessoSerializer
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = None
+
+
+class ProcessoViewSet(viewsets.ModelViewSet):
+    queryset = Processo.objects.select_related("macroprocesso").prefetch_related("unidades")
+    serializer_class = ProcessoSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        unidade_id = self.request.query_params.get("unidade")
+        busca = self.request.query_params.get("search")
+        if unidade_id:
+            queryset = queryset.filter(unidades__id=unidade_id)
+        if busca:
+            queryset = queryset.filter(nome__icontains=busca)
+        return queryset.distinct().order_by("nome")
+
+    @action(detail=True, methods=["post"], url_path="unir")
+    @transaction.atomic
+    def unir(self, request, pk=None):
+        origem = self.get_object()
+        destino_id = request.data.get("destino_id")
+        if not destino_id:
+            return Response(
+                {"erro": "Selecione o processo de destino."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            destino = Processo.objects.select_for_update().get(pk=destino_id)
+        except (Processo.DoesNotExist, TypeError, ValueError):
+            return Response(
+                {"erro": "O processo de destino não foi encontrado."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if origem.pk == destino.pk:
+            return Response(
+                {"erro": "Selecione um processo diferente para receber os riscos."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        riscos_origem = Risco.all_objects.filter(processo=origem)
+        setores_afetados = set(origem.unidades.values_list("id", flat=True))
+        setores_afetados.update(destino.unidades.values_list("id", flat=True))
+        setores_afetados.update(
+            riscos_origem.values_list("setor_id", flat=True).distinct()
+        )
+        if not request.user.is_superuser and not set(
+            request.user.setores.values_list("id", flat=True)
+        ).issuperset(setores_afetados):
+            return Response(
+                {"erro": "Você precisa estar vinculado a todas as unidades afetadas para unir estes processos."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        unidades_origem = list(origem.unidades.all())
+        if unidades_origem:
+            destino.unidades.add(*unidades_origem)
+
+        riscos_para_migrar = list(riscos_origem.select_related("setor"))
+        riscos_migrados = len(riscos_para_migrar)
+        for risco in riscos_para_migrar:
+            HistoricoPlano.objects.create(
+                risco=risco,
+                usuario=request.user,
+                usuario_nome=request.user.nome,
+                descricao=f"Processo migrado de “{origem.nome}” para “{destino.nome}”.",
+            )
+        riscos_origem.update(
+            processo=destino,
+            macroprocesso=destino.macroprocesso,
+        )
+
+        origem.delete()
+        return Response({
+            "riscos_migrados": riscos_migrados,
+            "processo_destino": ProcessoSerializer(destino).data,
+        })
+
 
 class ObjetivoPDIViewSet(viewsets.ModelViewSet):
     queryset = ObjetivoPDI.objects.all()
@@ -472,21 +652,25 @@ class PlanoAcaoViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         if serializer.validated_data.get('status') == 'Concluída':
             serializer.validated_data['progresso'] = 100
-        super().perform_update(serializer)
+        serializer.save(atualizado_por=self.request.user, atualizado_em=timezone.now())
         plano = serializer.instance
         HistoricoPlano.objects.create(
             risco=plano.risco,
+            usuario=self.request.user,
+            plano_acao=plano,
             usuario_nome=self.request.user.nome,
             descricao="Plano de ação atualizado",
         )
 
     def perform_create(self, serializer):
-        super().perform_create(serializer)
+        serializer.save(criado_por=self.request.user)
         plano = serializer.instance
         HistoricoPlano.objects.create(
             risco=plano.risco,
+            usuario=self.request.user,
+            plano_acao=plano,
             usuario_nome=self.request.user.nome,
-            descricao="Plano de ação cadastrado",
+            descricao="Plano de ação cadastrado.",
         )
 
 
@@ -503,10 +687,238 @@ class MonitoramentoViewSet(viewsets.ModelViewSet):
         return queryset.order_by("-data_verificacao")
 
     def perform_create(self, serializer):
-        super().perform_create(serializer)
+        serializer.save(criado_por=self.request.user)
         monitoramento = serializer.instance
         HistoricoPlano.objects.create(
             risco=monitoramento.risco,
+            usuario=self.request.user,
+            monitoramento=monitoramento,
             usuario_nome=self.request.user.nome,
-            descricao="Monitoramento registrado",
+            descricao="Monitoramento registrado.",
         )
+
+    def perform_update(self, serializer):
+        serializer.save(atualizado_por=self.request.user, atualizado_em=timezone.now())
+        monitoramento = serializer.instance
+        HistoricoPlano.objects.create(
+            risco=monitoramento.risco,
+            usuario=self.request.user,
+            monitoramento=monitoramento,
+            usuario_nome=self.request.user.nome,
+            descricao="Monitoramento atualizado.",
+        )
+
+
+class PodeGerenciarProprioComentario(permissions.BasePermission):
+    def has_object_permission(self, request, view, obj):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        return obj.usuario_id == request.user.id
+
+
+def usuario_pode_comentar_no_risco(user, risco):
+    if user.is_superuser:
+        return True
+    return user.setores.filter(id=risco.setor_id).exists()
+
+
+def criar_notificacoes_mencoes(comentario, mencionados, autor, plano, tipo):
+    setor_id = plano.setor_id
+    usuarios = {
+        usuario.id: usuario
+        for usuario in mencionados
+        if usuario.id != autor.id
+        and usuario.setores.filter(id=setor_id).exists()
+    }
+    for usuario in usuarios.values():
+        dados = {
+            "usuario": usuario,
+            "mencionado_por": autor,
+            "plano": plano,
+        }
+        if tipo == "plano":
+            dados["comentario_plano"] = comentario
+        else:
+            dados["comentario_monitoramento"] = comentario
+        NotificacaoMencao.objects.get_or_create(
+            usuario=usuario,
+            **(
+                {"comentario_plano": comentario}
+                if tipo == "plano"
+                else {"comentario_monitoramento": comentario}
+            ),
+            defaults=dados,
+        )
+
+
+def reconciliar_notificacoes_mencoes(comentario, mencionados, autor, plano, tipo):
+    setor_id = plano.setor_id
+    usuarios_validos = {
+        usuario.id: usuario
+        for usuario in mencionados
+        if usuario.id != autor.id
+        and usuario.setores.filter(id=setor_id).exists()
+    }
+    if tipo == "plano":
+        notificacoes = NotificacaoMencao.objects.filter(comentario_plano=comentario)
+    else:
+        notificacoes = NotificacaoMencao.objects.filter(comentario_monitoramento=comentario)
+    if usuarios_validos:
+        notificacoes.exclude(usuario_id__in=usuarios_validos.keys()).delete()
+    else:
+        notificacoes.delete()
+    criar_notificacoes_mencoes(
+        comentario=comentario,
+        mencionados=list(usuarios_validos.values()),
+        autor=autor,
+        plano=plano,
+        tipo=tipo,
+    )
+
+
+class ComentarioPlanoViewSet(viewsets.ModelViewSet):
+    queryset = ComentarioPlano.objects.select_related(
+        "plano", "plano__setor", "usuario", "editado_por"
+    )
+    serializer_class = ComentarioPlanoSerializer
+    permission_classes = [permissions.IsAuthenticated, PodeGerenciarProprioComentario]
+    pagination_class = None
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if not self.request.user.is_superuser:
+            queryset = queryset.filter(plano__setor__in=self.request.user.setores.all())
+        plano_uuid = self.request.query_params.get("plano")
+        if plano_uuid:
+            queryset = queryset.filter(plano__uuid=plano_uuid)
+        return queryset.order_by("data_hora", "id")
+
+    def perform_create(self, serializer):
+        mencionados = serializer.validated_data.pop("mencionados", [])
+        plano = serializer.validated_data["plano"]
+        if not usuario_pode_comentar_no_risco(self.request.user, plano):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Você não pertence ao setor deste plano de risco.")
+        comentario = serializer.save(usuario=self.request.user)
+        reconciliar_notificacoes_mencoes(
+            comentario=comentario,
+            mencionados=mencionados,
+            autor=self.request.user,
+            plano=plano,
+            tipo="plano",
+        )
+
+    def perform_update(self, serializer):
+        comentario = serializer.instance
+        if comentario.usuario_id != self.request.user.id:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Somente o autor pode editar este comentário.")
+        mencionados = serializer.validated_data.pop("mencionados", [])
+        comentario = serializer.save(
+            editado_por=self.request.user,
+            editado_em=timezone.now(),
+        )
+        reconciliar_notificacoes_mencoes(
+            comentario=comentario,
+            mencionados=mencionados,
+            autor=self.request.user,
+            plano=comentario.plano,
+            tipo="plano",
+        )
+
+
+class ComentarioMonitoramentoViewSet(viewsets.ModelViewSet):
+    queryset = ComentarioMonitoramento.objects.select_related(
+        "monitoramento", "monitoramento__risco", "monitoramento__risco__setor",
+        "usuario", "editado_por",
+    )
+    serializer_class = ComentarioMonitoramentoSerializer
+    permission_classes = [permissions.IsAuthenticated, PodeGerenciarProprioComentario]
+    pagination_class = None
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if not self.request.user.is_superuser:
+            queryset = queryset.filter(
+                monitoramento__risco__setor__in=self.request.user.setores.all()
+            )
+        monitoramento_id = self.request.query_params.get("monitoramento")
+        if monitoramento_id:
+            queryset = queryset.filter(monitoramento_id=monitoramento_id)
+        return queryset.order_by("data_hora", "id")
+
+    def perform_create(self, serializer):
+        mencionados = serializer.validated_data.pop("mencionados", [])
+        monitoramento = serializer.validated_data["monitoramento"]
+        if not usuario_pode_comentar_no_risco(self.request.user, monitoramento.risco):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Você não pertence ao setor deste monitoramento.")
+        comentario = serializer.save(usuario=self.request.user)
+        reconciliar_notificacoes_mencoes(
+            comentario=comentario,
+            mencionados=mencionados,
+            autor=self.request.user,
+            plano=monitoramento.risco,
+            tipo="monitoramento",
+        )
+
+    def perform_update(self, serializer):
+        comentario = serializer.instance
+        if comentario.usuario_id != self.request.user.id:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Somente o autor pode editar este comentário.")
+        mencionados = serializer.validated_data.pop("mencionados", [])
+        comentario = serializer.save(
+            editado_por=self.request.user,
+            editado_em=timezone.now(),
+        )
+        reconciliar_notificacoes_mencoes(
+            comentario=comentario,
+            mencionados=mencionados,
+            autor=self.request.user,
+            plano=comentario.monitoramento.risco,
+            tipo="monitoramento",
+        )
+
+
+class NotificacaoMencaoViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = NotificacaoMencao.objects.select_related(
+        "usuario", "mencionado_por", "plano"
+    )
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None
+
+    def get_queryset(self):
+        return super().get_queryset().filter(usuario=self.request.user)
+
+    def list(self, request, *args, **kwargs):
+        notificacoes = self.get_queryset().filter(lida=False).select_related(
+            "plano", "mencionado_por"
+        )
+        grupos = {}
+        for notificacao in notificacoes:
+            chave = (notificacao.plano_id, notificacao.mencionado_por_id)
+            if chave not in grupos:
+                grupos[chave] = {
+                    "plano_uuid": str(notificacao.plano.uuid),
+                    "plano_evento": notificacao.plano.evento,
+                    "mencionado_por": notificacao.mencionado_por.nome,
+                    "quantidade": 0,
+                    "ids": [],
+                }
+            grupos[chave]["quantidade"] += 1
+            grupos[chave]["ids"].append(notificacao.id)
+
+        return Response({
+            "quantidade": sum(grupo["quantidade"] for grupo in grupos.values()),
+            "grupos": list(grupos.values()),
+        })
+
+    @action(detail=False, methods=["post"], url_path="marcar-lidas")
+    def marcar_lidas(self, request):
+        ids = request.data.get("ids")
+        queryset = self.get_queryset().filter(lida=False)
+        if isinstance(ids, list) and ids:
+            queryset = queryset.filter(id__in=ids)
+        queryset.update(lida=True)
+        return Response({"mensagem": "Notificações marcadas como lidas."})

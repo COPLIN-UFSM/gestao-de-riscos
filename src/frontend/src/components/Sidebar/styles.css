@@ -107,9 +107,52 @@
   box-shadow: var(--shadow-card);
 }
 
+:root[data-theme='dark'] .sidebar {
+  background: #151e2b;
+  border-right-color: #405572;
+  box-shadow: 12px 0 32px rgba(2, 6, 23, 0.42);
+}
+
+:root[data-theme='dark'] .sidebar-logo {
+  border-bottom: 1px solid #405572;
+  padding-bottom: 20px;
+}
+
+:root[data-theme='dark'] .logo-text h2 {
+  color: #f8fafc;
+}
+
+:root[data-theme='dark'] .logo-text p,
+:root[data-theme='dark'] .user-siape {
+  color: #d3dde9;
+}
+
+:root[data-theme='dark'] .nav-item {
+  color: #d3dde9;
+  border: 1px solid transparent;
+}
+
+:root[data-theme='dark'] .nav-item:hover {
+  background: #26384f;
+  color: #93c5fd;
+  border-color: #405572;
+}
+
+:root[data-theme='dark'] .nav-item.active {
+  background: #1e3a5f;
+  color: #bfdbfe;
+  border-color: #526985;
+  box-shadow: inset 3px 0 0 #93c5fd;
+}
+
 .sidebar-footer {
   padding: 24px;
   border-top: 1px solid var(--border-soft);
+}
+
+:root[data-theme='dark'] .sidebar-footer {
+  border-top-color: #405572;
+  background: #111923;
 }
 
 .user-info {
@@ -134,6 +177,12 @@
   flex-shrink: 0;
 }
 
+:root[data-theme='dark'] .user-avatar {
+  background: #dbeafe;
+  color: #1e3a5f;
+  border: 1px solid #93c5fd;
+}
+
 .user-details {
   overflow: hidden;
 }
@@ -154,6 +203,112 @@
   margin: 0;
 }
 
+.notificacoes-toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 10050;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: 50vw;
+  pointer-events: none;
+}
+
+.notificacao-toast {
+  width: 100%;
+  max-width: 50vw;
+  min-height: 64px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid #bfd0e4;
+  border-left: 5px solid var(--primary-blue);
+  border-radius: 0;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  padding: 13px 16px;
+  text-align: left;
+  box-sizing: border-box;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+  pointer-events: auto;
+  animation: notificacao-entrar-direita 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: background 160ms ease, border-color 160ms ease, opacity 450ms ease, transform 450ms ease;
+}
+
+.notificacao-toast:hover,
+.notificacao-toast:focus-visible {
+  border-color: #8eb0d3;
+  border-left-color: var(--primary-blue);
+  background: #f8fbff;
+  outline: none;
+}
+
+.notificacao-toast.saindo {
+  opacity: 0;
+  transform: translateX(32px);
+  pointer-events: none;
+}
+
+@keyframes notificacao-entrar-direita {
+  from {
+    opacity: 0;
+    transform: translateX(80px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.notificacao-contador {
+  flex: 0 0 auto;
+  min-width: 28px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #dbeafe;
+  color: #003470;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.notificacao-texto {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.notificacao-texto strong {
+  color: #111827;
+}
+
+:root[data-theme='dark'] .notificacao-toast {
+  background: #151e2b;
+  border-color: #526985;
+  border-left-color: #93c5fd;
+  color: #d3dde9;
+  box-shadow: 0 16px 36px rgba(2, 6, 23, 0.62);
+}
+
+:root[data-theme='dark'] .notificacao-toast:hover,
+:root[data-theme='dark'] .notificacao-toast:focus-visible {
+  background: #26384f;
+  border-color: #93c5fd;
+}
+
+:root[data-theme='dark'] .notificacao-contador {
+  background: #1e3a5f;
+  color: #dbeafe;
+}
+
+:root[data-theme='dark'] .notificacao-texto strong {
+  color: #f8fafc;
+}
+
 .user-options {
   display: flex;
   flex-direction: column;
@@ -172,6 +327,14 @@
 
 .option-link.logout {
   color: #dc3545;
+}
+
+:root[data-theme='dark'] .option-link {
+  color: #f8fafc;
+}
+
+:root[data-theme='dark'] .option-link.logout {
+  color: #fca5a5;
 }
 
 .option-link:hover {
@@ -254,6 +417,16 @@
 }
 
 @media (max-width: 720px) {
+  .notificacoes-toast-container {
+    top: 12px;
+    right: 12px;
+    max-width: calc(100vw - 24px);
+  }
+
+  .notificacao-toast {
+    max-width: calc(100vw - 24px);
+  }
+
   .mobile-nav-toggle {
     top: 14px;
     left: 14px;

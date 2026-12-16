@@ -29,11 +29,11 @@
   cursor: not-allowed;
 }
 
-.export-button.pdf svg {
+.btn-export-file.pdf svg {
   color: #e74c3c;
 }
 
-.export-button.excel svg {
+.btn-export-file.excel svg {
   color: #27ae60;
 }
 
@@ -179,6 +179,23 @@
   display: flex;
   gap: 24px;
   align-items: flex-end;
+}
+
+.favorites-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  color: var(--text-black);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.favorites-filter input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary-blue);
 }
 
 .filter-group {
@@ -345,6 +362,43 @@
   display: none;
 }
 
+.page-slide-next {
+  animation: plans-page-slide-in-from-right 1000ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.page-slide-previous {
+  animation: plans-page-slide-in-from-left 1000ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes plans-page-slide-in-from-right {
+  from {
+    opacity: 0.75;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes plans-page-slide-in-from-left {
+  from {
+    opacity: 0.75;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-slide-next,
+  .page-slide-previous {
+    animation-duration: 1ms;
+  }
+}
+
 .plans-table {
   width: 100%;
   border-collapse: collapse;
@@ -359,19 +413,19 @@
   font-weight: 700;
   color: var(--text-grey);
   letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
 }
 
 .plans-table td {
   padding: 16px 24px;
   border-bottom: 1px solid #f1f1f1;
   font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 .col-evento {
   max-width: 400px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   font-weight: 600;
 }
 
@@ -474,6 +528,76 @@
   transition: all 0.2s;
 }
 
+.btn-action svg {
+  transition: transform 0.18s ease;
+}
+
+.btn-action:not(:disabled):hover svg {
+  transform: scale(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-action svg {
+    transition: none;
+  }
+}
+
+.favorite-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  color: #94a3b8;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+}
+
+.favorite-toggle:hover,
+.favorite-toggle.active {
+  color: #eab308;
+  background: #fef9c3;
+}
+
+.favorite-toggle.just-favorited {
+  color: #facc15;
+  animation: favorite-star-glow 900ms ease-out both;
+}
+
+.favorite-toggle.just-favorited svg {
+  transform-origin: center;
+  animation: favorite-star-spin 900ms cubic-bezier(0.08, 0.72, 0.18, 1) both;
+}
+
+@keyframes favorite-star-spin {
+  0% { transform: rotate(0deg) scale(1); }
+  24% { transform: rotate(190deg) scale(1.3); }
+  58% { transform: rotate(315deg) scale(1.15); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes favorite-star-glow {
+  0% { filter: drop-shadow(0 0 0 rgba(250, 204, 21, 0)); }
+  24% { filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.95)); }
+  100% { filter: drop-shadow(0 0 0 rgba(250, 204, 21, 0)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .favorite-toggle.just-favorited,
+  .favorite-toggle.just-favorited svg {
+    animation-duration: 1ms;
+  }
+}
+
+.mobile-favorite-toggle {
+  justify-content: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .btn-action:hover {
   background: #eef2f7;
   color: var(--primary-blue);
@@ -546,21 +670,21 @@
   border: 1px solid #fde68a;
 }
 
-/* Indicador de completude */
-.completude-indicator {
+.registro-status {
   display: inline-flex;
-  gap: 4px;
   align-items: center;
+  justify-content: center;
+  vertical-align: middle;
 }
 
-.completude-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
+.registro-status.registrado { color: #15803d; }
+.registro-status.ausente { color: #b62617; }
 
-.completude-dot.ok { background: #22c55e; }
-.completude-dot.vazio { background: #d1d5db; }
+.mobile-registro-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 
 .btn-action.duplicate {
   color: #6366f1;
@@ -574,6 +698,140 @@
 .btn-action.duplicate:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.btn-action.comentario {
+  color: #0369a1;
+  border-color: #bae6fd;
+}
+
+.btn-action.comentario:hover {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+  color: #075985;
+}
+
+.duplicar-confirmacao-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(3px);
+}
+
+.duplicar-confirmacao-card {
+  width: min(100%, 440px);
+  padding: 30px;
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--border-soft, #e2e8f0);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+  animation: duplicar-card-entrar 180ms ease-out both;
+}
+
+.duplicar-confirmacao-icon {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  color: var(--primary-blue, #003470);
+  background: #eaf2fb;
+}
+
+.duplicar-confirmacao-card h2 {
+  margin: 0 0 10px;
+  color: var(--text-primary, #172033);
+  font-size: 20px;
+}
+
+.duplicar-confirmacao-card p {
+  margin: 0;
+  color: var(--text-secondary, #64748b);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.duplicar-confirmacao-card p strong {
+  color: var(--text-primary, #172033);
+}
+
+.duplicar-confirmacao-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.duplicar-confirmacao-acoes button {
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.duplicar-confirmacao-acoes button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.duplicar-cancelar {
+  color: var(--text-primary, #334155);
+  background: var(--surface-card, #ffffff);
+  border-color: var(--border-soft, #cbd5e1) !important;
+}
+
+.duplicar-cancelar:hover {
+  background: var(--surface-hover, #f1f5f9);
+}
+
+.duplicar-confirmar {
+  color: #ffffff;
+  background: var(--primary-blue, #003470);
+}
+
+.duplicar-confirmar:hover:not(:disabled) {
+  background: #064b91;
+}
+
+.duplicar-confirmar:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+@keyframes duplicar-card-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 520px) {
+  .duplicar-confirmacao-card {
+    padding: 24px 20px;
+  }
+
+  .duplicar-confirmacao-acoes {
+    flex-direction: column-reverse;
+  }
+
+  .duplicar-confirmacao-acoes button {
+    width: 100%;
+  }
 }
 
 .loading-state, .empty-state {

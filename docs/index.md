@@ -29,6 +29,14 @@ As páginas do MkDocs foram organizadas para facilitar a navegação entre área
 - **Testes**: visão dos testes automatizados implementados no backend;
 - **Exemplos e casos de uso**: cenários de uso e fluxos funcionais.
 
+A página da API também disponibiliza a especificação OpenAPI gerada automaticamente. Os diagramas Mermaid são mantidos
+nas páginas de arquitetura e banco de dados; os SVGs usados nesta documentação e nos guias da raiz são gerados no
+workflow documental.
+
+Após mudanças relevantes em código ou infraestrutura nas branches `main` e `dev`, o GitHub Actions regenera a
+especificação OpenAPI e os diagramas derivados e abre um pull request para revisão. Texto explicativo, protótipos,
+capturas de tela e exemplos Postman continuam exigindo atualização editorial.
+
 ## Tecnologias principais
 
 - **Backend**: Django 5, Django REST Framework e autenticação por token;

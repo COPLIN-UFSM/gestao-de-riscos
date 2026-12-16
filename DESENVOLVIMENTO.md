@@ -3,6 +3,8 @@
 Este guia explica como executar o backend e o frontend localmente, sem conectar ao DB2 de produção. Em desenvolvimento,
 o Django usa SQLite persistente; os testes usam um SQLite em memória.
 
+![Arquitetura do ambiente de desenvolvimento](docs/images/generated/architecture.svg)
+
 ## 1. Pré-requisitos
 
 - Python 3.11;
@@ -39,6 +41,15 @@ cp .env.example .env
 
 Para desenvolvimento local, não é preciso preencher as variáveis `DB_*`: elas só são usadas pelo perfil de produção. Se
 `SECRET_KEY` estiver vazia, o perfil local usa uma chave de desenvolvimento. Não use essa chave em produção.
+
+Para enviar e-mails de recuperação de senha, configure `EMAIL_HOST_USER` e `EMAIL_HOST_PASSWORD` no `.env` com uma
+conta SMTP válida. O exemplo usa Gmail, que exige uma senha de app; não use a senha normal da conta. O remetente padrão
+usa esse mesmo endereço autenticado. `DEFAULT_FROM_EMAIL` pode ser definido para um alias autorizado pelo provedor.
+O backend padrão é SMTP. Para testar o fluxo manualmente sem credenciais, defina temporariamente
+`EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend` no `.env`: o link será impresso no terminal do backend
+para abrir no navegador. Isso não entrega e-mail; para testar o recebimento no Gmail é necessário configurar credenciais
+SMTP válidas. Em desenvolvimento, `PASSWORD_RESET_URL` aponta para `http://localhost:5173/recuperar-senha`; ajuste-o
+se o frontend estiver rodando em outro endereço. O link expira em uma hora.
 
 ## 3. Criar e popular o banco local
 
@@ -89,7 +100,7 @@ python manage.py runserver
 ```
 
 A API e o painel administrativo ficam disponíveis em `http://localhost:8000/` e `http://localhost:8000/admin/`. Para
-recuperação de senha local, os emails são impressos no terminal do backend.
+recuperação de senha, o backend envia o e-mail pelo SMTP configurado no `.env`.
 
 Se estiver configurando uma IDE, selecione `src.gestao_risco.settings.development` como `DJANGO_SETTINGS_MODULE`.
 
@@ -148,3 +159,23 @@ python -m ruff check .
 
 O perfil de produção é `src.gestao_risco.settings.production` e exige credenciais DB2 e configurações próprias no `.env`
 do servidor. Não use o perfil de produção nem execute `docker compose up` para o fluxo local descrito acima.
+
+## 9. Atualizar documentação gerada
+
+Os diagramas de arquitetura são renderizados dos blocos Mermaid em `docs/arquitetura.md`; o esquema de entidades é
+gerado diretamente dos models Django. A especificação OpenAPI é gerada dos endpoints e serializers. Para atualizar tudo
+localmente, instale o Mermaid CLI e Graphviz (incluindo o executável `dot`) e execute na raiz do repositório:
+
+```bash
+npm install --global @mermaid-js/mermaid-cli@11.4.2
+python manage.py spectacular --file docs/openapi.yaml --validate
+python manage.py graph_models usuarios riscos --group-models --output docs/images/generated/database-er.svg
+python scripts/generate_doc_images.py
+mkdocs build --strict
+```
+
+O workflow também executa esses passos após mudanças e abre um pull request com os arquivos gerados. Revise as descrições
+de negócio da API, os exemplos Postman e as instruções operacionais manualmente; eles não são inferidos com segurança do
+código. Por padrão, o Actions usa `GITHUB_TOKEN`; configure o secret opcional `DOCS_BOT_TOKEN` com permissões de
+conteúdo e pull request para que eventos de CI também sejam disparados para o pull request gerado, caso as regras de
+proteção da branch exijam essas verificações.
