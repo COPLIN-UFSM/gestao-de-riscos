@@ -164,6 +164,45 @@
   color: #164b8e;
 }
 
+:root[data-theme='dark'] .tour-restart-button {
+  background: #26384f;
+  border: 1px solid #93c5fd;
+  color: #f8fafc;
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.42);
+}
+
+:root[data-theme='dark'] .tour-restart-button:hover,
+:root[data-theme='dark'] .tour-restart-button:focus-visible {
+  background: #31527a;
+  border-color: #bfdbfe;
+  color: #ffffff;
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+:root[data-theme='dark'] .tour-dialog {
+  background: #151e2b;
+  border: 1px solid #526985;
+  color: #f8fafc;
+  box-shadow: 0 24px 70px rgba(2, 6, 23, 0.82);
+}
+
+:root[data-theme='dark'] .tour-dialog h2,
+:root[data-theme='dark'] .tour-progress {
+  color: #f8fafc;
+}
+
+:root[data-theme='dark'] .tour-dialog p,
+:root[data-theme='dark'] .tour-button.text {
+  color: #d3dde9;
+}
+
+:root[data-theme='dark'] .tour-button.secondary {
+  background: #26384f;
+  border-color: #526985;
+  color: #f8fafc;
+}
+
 .dashboard-tour-shortcut {
   display: flex;
   justify-content: flex-end;

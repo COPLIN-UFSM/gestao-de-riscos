@@ -107,9 +107,52 @@
   box-shadow: var(--shadow-card);
 }
 
+:root[data-theme='dark'] .sidebar {
+  background: #151e2b;
+  border-right-color: #405572;
+  box-shadow: 12px 0 32px rgba(2, 6, 23, 0.42);
+}
+
+:root[data-theme='dark'] .sidebar-logo {
+  border-bottom: 1px solid #405572;
+  padding-bottom: 20px;
+}
+
+:root[data-theme='dark'] .logo-text h2 {
+  color: #f8fafc;
+}
+
+:root[data-theme='dark'] .logo-text p,
+:root[data-theme='dark'] .user-siape {
+  color: #d3dde9;
+}
+
+:root[data-theme='dark'] .nav-item {
+  color: #d3dde9;
+  border: 1px solid transparent;
+}
+
+:root[data-theme='dark'] .nav-item:hover {
+  background: #26384f;
+  color: #93c5fd;
+  border-color: #405572;
+}
+
+:root[data-theme='dark'] .nav-item.active {
+  background: #1e3a5f;
+  color: #bfdbfe;
+  border-color: #526985;
+  box-shadow: inset 3px 0 0 #93c5fd;
+}
+
 .sidebar-footer {
   padding: 24px;
   border-top: 1px solid var(--border-soft);
+}
+
+:root[data-theme='dark'] .sidebar-footer {
+  border-top-color: #405572;
+  background: #111923;
 }
 
 .user-info {
@@ -132,6 +175,12 @@
   font-size: 13px;
   text-transform: uppercase;
   flex-shrink: 0;
+}
+
+:root[data-theme='dark'] .user-avatar {
+  background: #dbeafe;
+  color: #1e3a5f;
+  border: 1px solid #93c5fd;
 }
 
 .user-details {
@@ -237,6 +286,29 @@
   color: #111827;
 }
 
+:root[data-theme='dark'] .notificacao-toast {
+  background: #151e2b;
+  border-color: #526985;
+  border-left-color: #93c5fd;
+  color: #d3dde9;
+  box-shadow: 0 16px 36px rgba(2, 6, 23, 0.62);
+}
+
+:root[data-theme='dark'] .notificacao-toast:hover,
+:root[data-theme='dark'] .notificacao-toast:focus-visible {
+  background: #26384f;
+  border-color: #93c5fd;
+}
+
+:root[data-theme='dark'] .notificacao-contador {
+  background: #1e3a5f;
+  color: #dbeafe;
+}
+
+:root[data-theme='dark'] .notificacao-texto strong {
+  color: #f8fafc;
+}
+
 .user-options {
   display: flex;
   flex-direction: column;
@@ -255,6 +327,14 @@
 
 .option-link.logout {
   color: #dc3545;
+}
+
+:root[data-theme='dark'] .option-link {
+  color: #f8fafc;
+}
+
+:root[data-theme='dark'] .option-link.logout {
+  color: #fca5a5;
 }
 
 .option-link:hover {
